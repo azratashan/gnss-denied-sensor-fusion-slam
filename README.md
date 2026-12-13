@@ -15,7 +15,7 @@
 
 | | |
 | :--- | :--- |
-| **Üniversite** | Bursa Uludağ Üniversitesi, Bilgisayar Mühendisliği |
+| **Üniversite** | Bursa Uludağ Üniversitesi |
 | **Bölüm** | Bilgisayar Mühendisliği |
 | **Ders** | Robot Tasarımı ve Uygulamaları |
 | **Dönem** | 2026–2027 |
