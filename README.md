@@ -21,7 +21,6 @@
 | **Grup / Konu** | 14 / GNSS Sinyalinin Bulunmadığı Ortamlarda Çoklu Sensör Füzyonu ve SLAM ile Konumlandırma |
 | **Geliştirici** | Sudem Kırmız |
 | **Sorumluluk** | Üye 1: Simulation & Sensor Integration |
-| **Branch** | `sudem/simulation-sensor-integration` |
 
 Bu branch yalnızca Üye 1 modülünü içerir. Genel proje tanımı, ekip ve iş paketleri `main` branch'indeki README'de yer alır.
 
