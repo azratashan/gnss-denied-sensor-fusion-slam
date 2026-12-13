@@ -16,6 +16,7 @@
 | | |
 | :--- | :--- |
 | **Üniversite** | Bursa Uludağ Üniversitesi, Bilgisayar Mühendisliği |
+| **Bölüm** | Bilgisayar Mühendisliği |
 | **Ders** | Robot Tasarımı ve Uygulamaları |
 | **Dönem** | 2026–2027 |
 | **Grup / Konu** | 14 / GNSS Sinyalinin Bulunmadığı Ortamlarda Çoklu Sensör Füzyonu ve SLAM ile Konumlandırma |
