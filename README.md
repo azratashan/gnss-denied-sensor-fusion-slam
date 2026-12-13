@@ -15,10 +15,10 @@
 
 | Ad Soyad | Öğrenci No | Sorumluluk Alanı | CV |
 | :--- | :--- | :--- | :--- |
-| Üye 1 | ... | Simülasyon Ortamı, Sensör Modelleri & Entegrasyon | [CV](cv/Uye1_CV.pdf) |
-| Üye 2 | ... | EKF / UKF State Estimation & Sensör Füzyonu | [CV](cv/Uye2_CV.pdf) |
-| Üye 3 | ... | SLAM, Loop Closure & Haritalama | [CV](cv/Uye3_CV.pdf) |
-| Üye 4 | ... | Hata/Belirsizlik Analizi, Deneyler & Raporlama | [CV](cv/Uye4_CV.pdf) |
+| Sudem Kırmız | 032390102 | Simülasyon Ortamı, Sensör Modelleri & Entegrasyon | [CV](cv/Uye1_CV.pdf) |
+| Azra Taşhan | ... | EKF / UKF State Estimation & Sensör Füzyonu | [CV](cv/Uye2_CV.pdf) |
+| Kerem Bilgiç | ... | SLAM, Loop Closure & Haritalama | [CV](cv/Uye3_CV.pdf) |
+| Zeynep Zümral Kılıç | ... | Hata/Belirsizlik Analizi, Deneyler & Raporlama | [CV](cv/Uye4_CV.pdf) |
 
 ---
 
