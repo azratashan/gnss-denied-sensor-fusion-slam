@@ -1,0 +1,4 @@
+# Standard deviations: m, rad/s, m/s². Common wheel distance scale bias: fraction.
+ideal:      {lidar: 0.0,  gyro: 0.0,    accel: 0.0,   wheel_bias: 0.0}
+normal:     {lidar: 0.01, gyro: 0.0002, accel: 0.017, wheel_bias: 0.0}
+high_noise: {lidar: 0.05, gyro: 0.002,  accel: 0.085, wheel_bias: 0.02}
