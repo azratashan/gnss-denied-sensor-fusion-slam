@@ -20,10 +20,10 @@
 | **Ders** | Robot Tasarımı ve Uygulamaları |
 | **Dönem** | 2026–2027 |
 | **Grup / Konu** | 14 / GNSS Sinyalinin Bulunmadığı Ortamlarda Çoklu Sensör Füzyonu ve SLAM ile Konumlandırma |
-| **Geliştirici** | Sudem Kırmız |
-| **Sorumluluk** | Üye 1: Simulation & Sensor Integration |
+| **Geliştiriciler** | Sudem Kırmız; Zeynep Zümral Kılıç |
+| **Sorumluluklar** | Üye 1: Simulation & Sensor Integration; Üye 3: SLAM, Loop Closure & Mapping |
 
-Bu branch yalnızca Üye 1 modülünü içerir. Genel proje tanımı, ekip ve iş paketleri `main` branch'indeki README'de yer alır.
+Bu branch, simülasyon altyapısı ile Üye 3'ün SLAM/loop-closure entegrasyonunu bir araya getirir. EKF/UKF füzyonu ile ATE/RPE/NEES hesaplamaları ayrı ekip modülleridir.
 
 ---
 
@@ -216,6 +216,10 @@ Kapanış mesafeleri tek rotanın başlangıç-bitiş farkıdır. **ATE veya öl
 - **Değerlendirme (ATE/RPE/NEES):** `/ground_truth/odom` yalnızca karşılaştırma içindir. Başlangıç pozlarını hizalayın. TF yayınlanmaz.
 - **Sensor dropout:** Kaynak topic'leri değiştirmeyin. Kesintiyi ayrı bir düğümle `/faulted/...` topic'lerine aktarıp tüketicileri yeniden eşleyin.
 
+### SLAM / loop closure (Zeynep Zümral Kılıç)
+
+`src/localization/gnss_denied_slam` paketi `/scan` ve simülasyonun `odom → base_footprint` TF'sini kullanarak `/map` ve `map → odom` üretir. Haritalama ve loop closure, ROS 2 Foxy `slam_toolbox` asenkron düğümüyle yapılandırılmıştır. Loop closure açık/kapalı kıyaslama komutları ve veri toplama notları [`docs/slam.md`](docs/slam.md) içindedir. `/ground_truth/odom` SLAM girdisi değildir.
+
 ## 11. Klasör yapısı
 
 ```text
@@ -235,6 +239,8 @@ gnss-denied-sensor-fusion-slam/
 │   ├── tools/                       # Depo/robot üretim ve denetim betikleri
 │   ├── package.xml, setup.py, setup.cfg, LICENSE
 ├── src/                             # Diğer üyelerin modülleri için ayrılmış klasörler
+│   └── localization/gnss_denied_slam/ # LiDAR SLAM launch ve parametreleri
+├── docs/slam.md                     # SLAM/loop closure tasarımı ve deney akışı
 └── experiments/
 ```
 
