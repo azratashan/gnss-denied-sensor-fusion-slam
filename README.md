@@ -218,7 +218,7 @@ Kapanış mesafeleri tek rotanın başlangıç-bitiş farkıdır. **ATE veya öl
 
 ### SLAM / loop closure (Zeynep Zümral Kılıç)
 
-`src/localization/gnss_denied_slam` paketi `/scan` ve simülasyonun `odom → base_footprint` TF'sini kullanarak `/map` ve `map → odom` üretir. Haritalama ve loop closure, ROS 2 Foxy `slam_toolbox` asenkron düğümüyle yapılandırılmıştır. Loop closure açık/kapalı kıyaslama komutları ve veri toplama notları [`docs/slam.md`](docs/slam.md) içindedir. `/ground_truth/odom` SLAM girdisi değildir.
+Tam sistem arayüzü: Azra'nın EKF/UKF düğümü `/odom` ve `/imu` girdilerinden `/odometry/filtered` üretir ve `odom → base_footprint` TF'sini tek başına yayınlar. Simülasyon `publish_odom_tf:=false` ile çalıştırılır. `src/localization/gnss_denied_slam` `/scan` ve bu TF'yi kullanarak `/map` ile `map → odom` üretir; `/ground_truth/odom` yalnız değerlendirme içindir. Ayrıntılar ve tek başına SLAM deneme seçeneği [`docs/slam.md`](docs/slam.md) içinde.
 
 ## 11. Klasör yapısı
 
