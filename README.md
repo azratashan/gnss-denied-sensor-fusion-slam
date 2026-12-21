@@ -17,8 +17,8 @@
 | :--- | :--- | :--- | :--- |
 | Sudem Kırmız | 032390102 | Simülasyon Ortamı, Sensör Modelleri & Entegrasyon | [CV](cv/Uye1_CV.pdf) |
 | Azra Taşhan | ... | EKF / UKF State Estimation & Sensör Füzyonu | [CV](cv/Uye2_CV.pdf) |
-| Kerem Bilgiç | ... | SLAM, Loop Closure & Haritalama | [CV](cv/Uye3_CV.pdf) |
-| Zeynep Zümral Kılıç | ... | Hata/Belirsizlik Analizi, Deneyler & Raporlama | [CV](cv/Uye4_CV.pdf) |
+| Zeynep Zümral Kılıç | ... | SLAM, Loop Closure & Haritalama | [CV](cv/Uye3_CV.pdf) |
+| Kerem Bilgiç | ... | Hata/Belirsizlik Analizi, Deneyler & Raporlama | [CV](cv/Uye4_CV.pdf) |
 
 ---
 
