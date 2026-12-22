@@ -1,0 +1,82 @@
+#!/bin/bash
+# G14 Foxy konteyner yardımcı betiği. Repo kökünden ya da herhangi bir yerden çalışır.
+#
+#   docker/run.sh build            İmajı derler (g14/foxy-sim)
+#   docker/run.sh colcon           simulation/ paketini konteynerde derler (çıktı: .foxy_ws/)
+#   docker/run.sh sim [arg:=değer] Depo simülasyonunu açar (warehouse.launch.py)
+#                                  ör. docker/run.sh sim gui:=true rviz:=true noise_profile:=high_noise
+#   docker/run.sh shell            Yeni bir konteynerde etkileşimli kabuk
+#   docker/run.sh exec <komut>     Çalışan simülasyon konteynerine komut gönderir
+#                                  ör. docker/run.sh exec ros2 topic hz /imu
+#
+# Ortam değişkenleri:
+#   G14_GPU=intel (varsayılan)  Intel tümleşik GPU'yu /dev/dri üzerinden verir, ek kurulum gerekmez.
+#                               Not: ekranı NVIDIA sürüyorsa Mesa llvmpipe'a (yazılımsal) düşer;
+#                               bu makinede yine de RTF 1,00 ölçüldü.
+#   G14_GPU=nvidia              --gpus all; ana sistemde nvidia-container-toolkit gerektirir
+#   G14_GPU=none                Yazılımsal OpenGL (llvmpipe), en yavaş ama her yerde çalışır
+#   ROS_DOMAIN_ID               Ayarlıysa konteynere aktarılır
+set -euo pipefail
+
+IMAGE=g14/foxy-sim
+NAME=g14_foxy
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+WS=$REPO/.foxy_ws   # derleme çıktıları, loglar ve konteyner HOME'u; git'e girmez
+
+common_args() {
+  mkdir -p "$WS/home"
+  ARGS=(--rm
+        --user "$(id -u):$(id -g)"
+        --net=host --ipc=host          # DDS keşfi ve paylaşımlı bellek taşıması için
+        -e HOME=/ws/home
+        -e DISPLAY="${DISPLAY:-:0}"
+        -e QT_X11_NO_MITSHM=1
+        -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"
+        -v /tmp/.X11-unix:/tmp/.X11-unix:rw
+        -v "$REPO":/repo
+        -v "$WS":/ws
+        -w /ws)
+  case "${G14_GPU:-intel}" in
+    intel)
+      # Yalnızca Intel iGPU'yu (PCI 00:02.0) ver; NVIDIA düğümü Mesa'yı şaşırtmasın.
+      local card render
+      card=$(readlink -f /dev/dri/by-path/pci-0000:00:02.0-card)
+      render=$(readlink -f /dev/dri/by-path/pci-0000:00:02.0-render)
+      ARGS+=(--device "$card" --device "$render"
+             --group-add "$(stat -c %g "$card")" --group-add "$(stat -c %g "$render")") ;;
+    nvidia)
+      ARGS+=(--gpus all -e NVIDIA_DRIVER_CAPABILITIES=all) ;;
+    none)
+      ARGS+=(-e LIBGL_ALWAYS_SOFTWARE=1) ;;
+    *) echo "Bilinmeyen G14_GPU: ${G14_GPU}" >&2; exit 1 ;;
+  esac
+}
+
+allow_x() {
+  # X sunucusuna yalnızca aynı kullanıcının (aynı UID) erişmesine izin ver.
+  command -v xhost >/dev/null && xhost +SI:localuser:"$(id -un)" >/dev/null || true
+}
+
+cmd=${1:-help}; shift || true
+case "$cmd" in
+  build)
+    docker build -t "$IMAGE" "$REPO/docker" ;;
+  colcon)
+    common_args
+    docker run "${ARGS[@]}" "$IMAGE" \
+      colcon build --base-paths /repo/simulation --executor sequential "$@" ;;
+  sim)
+    common_args; allow_x
+    # Terminalden açılınca -it ile Ctrl+C launch'a iletilir; betikten açılınca tty olmadan çalışır.
+    tty=(); [ -t 0 ] && tty=(-it)
+    docker run "${ARGS[@]}" --name "$NAME" "${tty[@]}" "$IMAGE" \
+      ros2 launch gnss_denied_simulation warehouse.launch.py "$@" ;;
+  shell)
+    common_args; allow_x
+    docker run "${ARGS[@]}" -it "$IMAGE" bash ;;
+  exec)
+    tty=(); [ -t 0 ] && tty=(-it)
+    docker exec "${tty[@]}" "$NAME" /entrypoint.sh "$@" ;;
+  *)
+    sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+esac
