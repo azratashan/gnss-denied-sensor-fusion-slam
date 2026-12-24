@@ -6,6 +6,8 @@ setup(
     name=name,
     version='0.1.0',
     packages=[name],
+    entry_points={'console_scripts': [
+        'closure_report = gnss_denied_fusion.closure_report:main']},
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + name]),
         (share, ['package.xml']),
