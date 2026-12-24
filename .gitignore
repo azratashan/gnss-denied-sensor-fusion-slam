@@ -1,0 +1,12 @@
+# Python / pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Heavy ROS 2 bag SQLite3 binaries (keep metadata.yaml, CSVs, maps, and 300 DPI plots in git)
+*.db3
+*.db3-shm
+*.db3-wal
+*.mcap
+experiments/rosbags/
+.foxy_ws/
