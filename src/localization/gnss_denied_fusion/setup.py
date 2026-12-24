@@ -9,6 +9,7 @@ setup(
     entry_points={'console_scripts': [
         'ekf_node = gnss_denied_fusion.ekf_node:main',
         'ukf_node = gnss_denied_fusion.ukf_node:main',
+        'filter_scenarios = gnss_denied_fusion.filter_scenarios:main',
         'closure_report = gnss_denied_fusion.closure_report:main']},
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + name]),

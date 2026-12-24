@@ -1,10 +1,11 @@
 # gnss_denied_fusion
 
 `/odom` ve `/imu` verisini birleştirip `/odometry/filtered` ile
-`odom → base_footprint` TF'ini yayınlayan füzyon paketi. Aynı arayüzle iki seçenek
+`odom → base_footprint` TF'ini yayınlayan füzyon paketi. Aynı arayüzle üç seçenek
 vardır; aynı anda yalnızca biri TF yayınlamalıdır:
 
 - `ekf.launch.py`: kendi EKF'imiz (`ekf.py` matematik, `ekf_node.py` ROS düğümü)
+- `ukf.launch.py`: kendi UKF'imiz (`ukf.py` matematik; düğüm `ekf_node.py`'den türer)
 - `robot_localization.launch.py`: hazır paket, karşılaştırma ve yedek için
 
 | Arayüz | Açıklama |
@@ -55,6 +56,66 @@ Durum `[x, y, θ, v, ω]`. Tahmin adımı unicycle modeli, güncellemeler `/odom
 - Filtre saatle değil ölçüm damgasıyla ilerler. Bu yüzden 10 Hz `/clock` ile bile
   50 Hz yayın yapar. Karşılığında `/odom` ve `/imu` birlikte kesilirse yayın da
   durur (`robot_localization` tahminle sürdürür); biri kesilirse devam eder.
+
+## Kendi UKF'imiz
+
+Durum, hareket modeli, Q, R ve düğüm mantığı EKF ile aynıdır; yalnızca belirsizliğin
+modelden geçirilme biçimi farklıdır (Jacobian yerine 11 sigma noktası). Parametreler
+α = 1, β = 2, κ = 0; gerekçeleri `ukf.py` başındadır. Ölçüm modeli doğrusal olduğu
+için güncelleme adımı EKF ile aynı sonucu verir, fark yalnızca tahmin adımından gelir.
+
+## Sonuç: EKF ve UKF (loop rotası, 2026-12-24)
+
+Profil başına bir canlı koşu; üç filtre aynı koşuda aynı veriyi aldı.
+
+| Profil | Kaynak | Başlangıca uzaklık | Referansa hata | Yaw hatası |
+|---|---|---:|---:|---:|
+| normal | `/odom` | 4,365 m | 4,578 m | +0,351 rad |
+| normal | robot_localization | 0,766 m | 0,554 m | −0,034 rad |
+| normal | EKF | 0,767 m | 0,554 m | −0,034 rad |
+| normal | UKF | 0,766 m | 0,554 m | −0,034 rad |
+| high_noise | `/odom` | 4,371 m | 4,582 m | +0,351 rad |
+| high_noise | robot_localization | 0,827 m | 0,616 m | −0,035 rad |
+| high_noise | EKF | 0,828 m | 0,617 m | −0,035 rad |
+| high_noise | UKF | 0,827 m | 0,616 m | −0,035 rad |
+
+EKF ve UKF'nin bitiş konumları 1,6 cm ayrıdır, ama referansa hataları aynıdır.
+UKF düğümü bir çekirdeğin yaklaşık %32'sini, EKF %26'sını kullandı; ikisi de 50 Hz.
+
+### Farkın görüldüğü senaryolar
+
+`docker/run.sh exec ros2 run gnss_denied_fusion filter_scenarios /ws/bags/loop_normal`
+kaydı doğrudan okur. Aşağıdaki değerler `loop_normal` kaydındandır; `loop_high_noise`
+aynı sonuca götürür.
+
+| Senaryo | EKF bitiş hatası | UKF bitiş hatası | Son σ_yaw |
+|---|---:|---:|---:|
+| Bütün veri | 0,492 m | 0,492 m | 0,052 rad |
+| `/imu` 90-150 s arası kesik (iki dönüş) | 4,542 m | 4,536 m | 0,069 rad |
+
+IMU kesintisi iki filtreyi aynı ölçüde bozar: ikisi de kayan tekerleğin açısını alır.
+Bu bir veri sorunudur, doğrusallaştırma sorunu değil; UKF çözmez.
+
+Başlangıç yönelimi σ = 30° ile bilinmediğinde (en uzak nokta, 26,3 m):
+
+| | x | y | σ_x | σ_y | Ortalama hatası | RMS hata |
+|---|---:|---:|---:|---:|---:|---:|
+| Gerçek dağılım (örnekleme) | 22,68 | 3,12 | 4,69 | 11,97 | 0 | 12,85 m |
+| EKF | 26,03 | 3,59 | 1,88 | 13,64 | 3,39 m | 13,29 m |
+| UKF | 22,85 | 3,14 | 1,52 | 10,74 | **0,17 m** | 12,85 m |
+
+- Bu senaryoda yalnızca filtreye verilen başlangıç belirsizliği değişir; gerçek
+  dağılım, referans rotanın rastgele başlangıç yönleriyle döndürülmesiyle bulunur.
+- Yön belirsizse olası konumlar bir yay üzerinde dağılır ve ortalamaları içeri
+  çekilir: E[cos θ] = exp(−σ²/2) = 0,87. EKF teğet doğru boyunca baktığı için bunu
+  göremez; UKF sigma noktalarını gerçekten döndürdüğü için görür.
+- UKF'nin kovaryansı ise daha iyi değildir. İkisi de σ_x'i gerçeğin çok altında
+  verir; UKF σ_y'yi de küçük tahmin eder, EKF büyük. Yay biçimli dağılım tek bir
+  Gauss ile her adımda yeniden özetlenince bu bilgi kaybolur.
+- Tek bir koşudaki beklenen kazanç da küçüktür (RMS %3): `/odom` ve `/imu` yönü
+  mutlak olarak ölçmediği için iki filtre de başlangıç hatasını düzeltemez.
+
+Bu sensörlerle ve bilinen başlangıçla σ_yaw ≈ 0,05 rad kalır; EKF yeterlidir.
 
 ## Sonuç: kendi EKF'imiz (loop rotası, 2026-12-24)
 
