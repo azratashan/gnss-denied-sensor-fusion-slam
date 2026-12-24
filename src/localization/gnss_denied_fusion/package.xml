@@ -3,7 +3,7 @@
   <name>gnss_denied_fusion</name>
   <version>0.1.0</version>
   <description>GNSS'siz ortamda tekerlek odometrisi ve IMU füzyonu (EKF/UKF durum kestirimi)</description>
-  <maintainer email="fusion@example.invalid">Azra Taşhan</maintainer>
+  <maintainer email="azratashan.24@gmail.com">Azra Taşhan</maintainer>
   <license>Apache-2.0</license>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>

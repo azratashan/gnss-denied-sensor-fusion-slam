@@ -15,7 +15,7 @@ setup(
         (share + '/launch', ['launch/robot_localization.launch.py']),
     ],
     maintainer='Azra Taşhan',
-    maintainer_email='fusion@example.invalid',
+    maintainer_email='azratashan.24@gmail.com',
     description='Tekerlek odometrisi ve IMU füzyonu (EKF/UKF durum kestirimi)',
     license='Apache-2.0',
 )
