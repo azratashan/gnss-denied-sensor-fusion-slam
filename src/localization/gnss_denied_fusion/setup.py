@@ -8,12 +8,14 @@ setup(
     packages=[name],
     entry_points={'console_scripts': [
         'ekf_node = gnss_denied_fusion.ekf_node:main',
+        'ukf_node = gnss_denied_fusion.ukf_node:main',
         'closure_report = gnss_denied_fusion.closure_report:main']},
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + name]),
         (share, ['package.xml']),
         (share + '/config', ['config/robot_localization_ekf.yaml']),
         (share + '/launch', ['launch/ekf.launch.py',
+                               'launch/ukf.launch.py',
                                'launch/robot_localization.launch.py']),
     ],
     maintainer='Azra Taşhan',

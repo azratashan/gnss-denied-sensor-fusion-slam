@@ -42,8 +42,10 @@ def variance(message_value, fallback):
 
 
 class EkfNode(Node):
+    NAME = 'ekf_node'
+
     def __init__(self):
-        super().__init__('ekf_node')
+        super().__init__(self.NAME)
         self.odom_frame = self.declare_parameter('odom_frame', 'odom').value
         self.base_frame = self.declare_parameter('base_frame', 'base_footprint').value
         rate = self.declare_parameter('publish_rate', 50.0).value
@@ -52,7 +54,8 @@ class EkfNode(Node):
         self.period = 1.0/rate
         # Bu süreden daha geç gelen ölçüm atılır (s).
         self.max_delay = self.declare_parameter('max_delay', 0.1).value
-        self.filter = Ekf(self.declare_parameter('process_noise', list(DEFAULT_Q)).value)
+        self.filter = self.make_filter(
+            self.declare_parameter('process_noise', list(DEFAULT_Q)).value)
         self.stamp = None            # filtrenin bulunduğu an (s, ölçüm damgası)
         self.published = -math.inf
 
@@ -61,6 +64,10 @@ class EkfNode(Node):
                    if self.declare_parameter('publish_tf', True).value else None)
         self.create_subscription(Odometry, 'odom', self.on_odom, 50)
         self.create_subscription(Imu, 'imu', self.on_imu, 200)
+
+    def make_filter(self, q):
+        """Filtre çekirdeği; UKF düğümü yalnızca bunu değiştirir."""
+        return Ekf(q)
 
     def advance(self, header):
         """Filtreyi ölçüm anına ilerletir; ölçüm kullanılamayacaksa False döner.
@@ -143,9 +150,9 @@ def ros_covariance(P, axes):
     return result
 
 
-def main(args=None):
+def run(node_class, args=None):
     rclpy.init(args=args)
-    node = EkfNode()
+    node = node_class()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
@@ -154,3 +161,7 @@ def main(args=None):
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+
+
+def main(args=None):
+    run(EkfNode, args)
