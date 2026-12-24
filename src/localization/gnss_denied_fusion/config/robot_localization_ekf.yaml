@@ -13,7 +13,9 @@
 #   /odom vx, vy: 1e-5 (m/s)²    /odom vyaw: 1e-3 (rad/s)²
 #   /imu  vyaw  : 4e-8 (rad/s)²
 
-ekf_filter_node:
+# Anahtar bilerek /** : düğüm adı yazılırsa Foxy'de bu dosya launch argümanlarını
+# (odom_topic, imu_topic, publish_tf) ezer ve argümanlar sessizce etkisiz kalır.
+/**:
   ros__parameters:
     # /clock 10 Hz yayınlandığı için gerçek çıktı frekansı bundan düşük olabilir;
     # ayrıntı paketin README dosyasında.
