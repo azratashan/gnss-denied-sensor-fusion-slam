@@ -1,13 +1,15 @@
 # gnss_denied_fusion
 
 `/odom` ve `/imu` verisini birleştirip `/odometry/filtered` ile
-`odom → base_footprint` TF'ini yayınlayan füzyon paketi. Şu an hazır
-`robot_localization` EKF'ini kullanır; kendi EKF/UKF düğümlerimiz aynı arayüzle
-eklenecek.
+`odom → base_footprint` TF'ini yayınlayan füzyon paketi. Aynı arayüzle iki seçenek
+vardır; aynı anda yalnızca biri TF yayınlamalıdır:
+
+- `ekf.launch.py`: kendi EKF'imiz (`ekf.py` matematik, `ekf_node.py` ROS düğümü)
+- `robot_localization.launch.py`: hazır paket, karşılaştırma ve yedek için
 
 | Arayüz | Açıklama |
 |---|---|
-| `/odom` (girdi) | Yalnızca twist: vx, vy (= 0, yana kaymama kısıtı), vyaw |
+| `/odom` (girdi) | Yalnızca twist: vx, vyaw ve vy = 0 (yana kaymama kısıtı; kendi EKF'imizde hareket modelinin içinde) |
 | `/imu` (girdi) | Yalnızca `angular_velocity.z` |
 | `/odometry/filtered` (çıktı) | `nav_msgs/Odometry`, `odom → base_footprint` |
 | `/tf` (çıktı) | `odom → base_footprint`; tek sahibi bu düğüm |
@@ -23,7 +25,7 @@ Her komut ayrı terminalde, repo kökünden:
 ```bash
 docker/run.sh colcon
 docker/run.sh sim gui:=true rviz:=true publish_odom_tf:=false noise_profile:=normal
-docker/run.sh exec ros2 launch gnss_denied_fusion robot_localization.launch.py
+docker/run.sh exec ros2 launch gnss_denied_fusion ekf.launch.py
 docker/run.sh exec ros2 run gnss_denied_fusion closure_report --ros-args -p csv:=/ws/loop.csv
 docker/run.sh exec ros2 run gnss_denied_simulation demo --ros-args -p route:=loop -p speed:=0.26
 ```
@@ -31,9 +33,50 @@ docker/run.sh exec ros2 run gnss_denied_simulation demo --ros-args -p route:=loo
 Rapor, robot 5 s durunca yazdırılır. `/ws`, ana sistemde `.foxy_ws/` klasörüdür.
 Dropout testi: `odom_topic:=/faulted/odom imu_topic:=/faulted/imu`.
 
-## Sonuç: loop rotası (2026-12-24)
+İki filtreyi aynı koşuda karşılaştırmak için `robot_localization` TF'siz ve başka
+bir topic'le açılır, rapora iki topic de verilir:
 
-Profil başına bir canlı koşu, 0,26 m/s, arayüzsüz. "Referansa hata", başlangıç
+```bash
+docker/run.sh exec ros2 launch gnss_denied_fusion robot_localization.launch.py \
+  output_topic:=/odometry/robot_localization publish_tf:=false
+docker/run.sh exec ros2 run gnss_denied_fusion closure_report --ros-args \
+  -p "filters:=['/odometry/robot_localization','/odometry/filtered']"
+```
+
+## Kendi EKF'imiz
+
+Durum `[x, y, θ, v, ω]`. Tahmin adımı unicycle modeli, güncellemeler `/odom`
+(vx, vyaw) ve `/imu` (ωz). Model, Jacobian ve Q/R gerekçeleri `ekf.py` ile
+`ekf_node.py` yorumlarındadır.
+
+- Durumda yanal hız olmadığı için vy = 0 ayrı bir ölçüm değildir; model bunu kesin
+  olarak uygular. Ölçüm satırı eklense Jacobian'ı ve kazancı sıfır olurdu.
+- Q, `robot_localization` ayarıyla aynıdır; R mesaj kovaryansından okunur.
+- Filtre saatle değil ölçüm damgasıyla ilerler. Bu yüzden 10 Hz `/clock` ile bile
+  50 Hz yayın yapar. Karşılığında `/odom` ve `/imu` birlikte kesilirse yayın da
+  durur (`robot_localization` tahminle sürdürür); biri kesilirse devam eder.
+
+## Sonuç: kendi EKF'imiz (loop rotası, 2026-12-24)
+
+Profil başına bir canlı koşu, 0,26 m/s, arayüzsüz; iki filtre aynı koşuda aynı
+veriyi aldı. Sütunların anlamı bir sonraki bölümde.
+
+| Profil | Kaynak | Başlangıca uzaklık | Referansa hata | Yaw hatası |
+|---|---|---:|---:|---:|
+| normal | `/odom` | 4,362 m | 4,586 m | +0,351 rad |
+| normal | robot_localization | 0,782 m | 0,556 m | −0,034 rad |
+| normal | kendi EKF'imiz | 0,782 m | **0,556 m** | −0,034 rad |
+| high_noise | `/odom` | 4,376 m | 4,565 m | +0,350 rad |
+| high_noise | robot_localization | 0,727 m | 0,538 m | −0,034 rad |
+| high_noise | kendi EKF'imiz | 0,727 m | **0,537 m** | −0,034 rad |
+
+İki filtrenin aynı sonucu vermesi beklenir: girdiler, Q ve R aynıdır, kalan hata
+da jiroskop verisinden gelir. Fark yayın hızındadır (50 Hz / 10 Hz); LiDAR
+taramasının TF'i beklemesi en çok 0,022 s ölçüldü.
+
+## İlk robot_localization koşusu (2026-12-24)
+
+Profil başına ayrı bir canlı koşu, 0,26 m/s, arayüzsüz. "Referansa hata", başlangıç
 pozları hizalandıktan sonra kestirilen ve gerçek bitiş konumları arasındaki
 uzaklıktır. Robot gerçekte de tam başladığı yere dönmediği için (0,17 / 0,15 m)
 asıl ölçüt budur.
@@ -62,7 +105,7 @@ Aynı `normal` kaydı filtreye farklı girdilerle yeniden oynatıldı:
 | Tekerlek vyaw kapalı | 0,497 m |
 | Jiroskop kapalı (yalnız tekerlek) | 4,544 m |
 
-## Bilinen sınırlama: çıktı 10 Hz
+## Bilinen sınırlama: robot_localization çıktısı 10 Hz
 
 `frequency: 50` olmasına rağmen `/odometry/filtered` ve TF 10 Hz gelir, çünkü
 filtre simülasyon zamanıyla çalışır ve `/clock` 10 Hz yayınlanır. 5 Hz LiDAR için

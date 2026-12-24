@@ -1,4 +1,6 @@
-"""Rota sonunda ham odometri ile filtrenin kapanış hatasını raporlar.
+"""Rota sonunda ham odometri ile filtrelerin kapanış hatasını raporlar.
+
+`filters` parametresi, aynı koşuda karşılaştırılacak filtre topic'lerini listeler.
 
 /ground_truth/odom burada YALNIZCA değerlendirme için dinlenir; bu düğüm hiçbir
 şey yayınlamaz, dolayısıyla referans bilgisi filtreye geri dönmez.
@@ -47,11 +49,16 @@ class ClosureReport(Node):
         super().__init__('closure_report')
         self.idle = self.declare_parameter('idle', 5.0).value
         self.csv = self.declare_parameter('csv', '').value
-        self.tracks = {'truth': [], 'odom': [], 'filtered': []}
+        filters = self.declare_parameter('filters', ['/odometry/filtered']).value
+        # Tablo satırı topic'in son parçasıyla adlandırılır.
+        topics = {'truth': '/ground_truth/odom', 'odom': '/odom'}
+        topics.update({topic.rsplit('/', 1)[-1]: topic for topic in filters})
+        if len(topics) != len(filters) + 2:
+            raise ValueError('Filtre topic adlarının son parçaları farklı olmalı')
+        self.tracks = {key: [] for key in topics}
         self.length = 0.0
         self.last_motion = None
-        for key, topic in [('truth', '/ground_truth/odom'), ('odom', '/odom'),
-                           ('filtered', '/odometry/filtered')]:
+        for key, topic in topics.items():
             self.create_subscription(
                 Odometry, topic, lambda msg, key=key: self.record(key, msg), 100)
 
@@ -80,11 +87,11 @@ class ClosureReport(Node):
         end = relative(truth[0], truth[-1])
         print('Referans: yol %.1f m, süre %.1f s, bitiş (%.3f, %.3f) m, yaw %.3f rad' %
               (self.length, truth[-1][3]-truth[0][3], *end))
-        print('%-10s %18s %18s %14s' %
+        print('%-18s %18s %18s %14s' %
               ('kaynak', 'başlangıca uzaklık', 'referansa hata', 'yaw hatası'))
-        for key in ('truth', 'odom', 'filtered'):
+        for key in self.tracks:
             back, error, yaw = closure(self.tracks[key], truth)
-            print('%-10s %16.3f m %16.3f m %10.4f rad' % (key, back, error, yaw))
+            print('%-18s %16.3f m %16.3f m %10.4f rad' % (key, back, error, yaw))
         if self.csv:
             with open(self.csv, 'w', newline='') as stream:
                 writer = csv.writer(stream)
