@@ -2,14 +2,14 @@
 
 **Üniversite:** Bursa Uludağ Üniversitesi — Bilgisayar Mühendisliği  
 **Ders:** Robot Tasarımı ve Uygulamaları (2026–2027)  
-**Grup ID:** G14 | **Konu No:** 14 | **Rapor Tarihi:** 24.12.2026  
+**Grup ID:** G14 | **Konu No:** 14 | **Rapor Tarihi:** 25.12.2026  
 
 | Üye | Ad Soyad | Öğrenci No | Sorumluluk Alanı | Aktif Branch / Modül |
 | :--- | :--- | :--- | :--- | :--- |
 | **Üye 1** | Sudem Kırmız | 032390102 | Simülasyon Ortamı, Sensör Modelleri & Entegrasyon | `sudem/simulation-sensor-integration` (`simulation/`) |
-| **Üye 2** | Azra Taşhan | — | EKF / UKF State Estimation, Sensör Füzyonu & Docker | `azra/ekf-ukf` (`docker/`, `/odometry/filtered`) |
+| **Üye 2** | Azra Taşhan | — | EKF / UKF State Estimation, Sensör Füzyonu & Docker | `azra/ekf-ukf` (`docker/`, `src/localization/gnss_denied_fusion/`) |
 | **Üye 3** | Zeynep Zümral Kılıç | 032390021 | SLAM, Loop Closure & Haritalama | `zeynep-zumral-slam` (`src/localization/gnss_denied_slam/`) |
-| **Üye 4** | **Kerem Bilgiç** | **032490001** | **Hata/Belirsizlik Analizi, Deneyler & Raporlama** | **Aşama 4 (`src/evaluation/`, `experiments/`, `docs/`)** |
+| **Üye 4** | **Kerem Bilgiç** | **032490001** | **Hata/Belirsizlik Analizi, Deneyler & Raporlama** | `kerem/evaluation-analysis` (`src/evaluation/`, `src/sensor_faults/`, `experiments/`, `docs/`) |
 
 ---
 
@@ -89,7 +89,7 @@ flowchart LR
     IMU --> FAULT
     LID --> FAULT
 
-    FAULT --> FUS["Üye 2: EKF / UKF (azra/ekf-ukf)<br/>Docker Foxy Ortamı<br/>Yayın: /odometry/filtered<br/>Tek TF Sahibi: odom → base_footprint"]
+    FAULT --> FUS["Üye 2: gnss_denied_fusion (azra/ekf-ukf)<br/>Kendi EKF (50 Hz, /odometry/filtered) + UKF (/odometry/filtered_ukf)<br/>Tek TF Sahibi: odom → base_footprint"]
 
     FUS -->|"TF: odom → base_footprint"| SLAM["Üye 3: gnss_denied_slam (zeynep-zumral-slam)<br/>slam_toolbox (async_slam_toolbox_node)<br/>Yayın: /map (5 cm)<br/>Tek TF Sahibi: map → odom"]
     FAULT -->|/scan| SLAM
@@ -162,77 +162,78 @@ Ekibin gerçek ROS 2 Foxy + Gazebo Classic 11 ortamında (hem yerel Ubuntu 20.04
 
 ---
 
-## 5. Karşılaştırmalı Deney Sonuçları (Canlı Gazebo Classic 11 + Docker ROS 2 Foxy)
+## 5. Karşılaştırmalı Deney Sonuçları (4 Üyeli Tam Entegre Canlı Gazebo Classic 11)
 
-> **Canlı Simülasyon Veri Kaynağı ve Doğrulama Zinciri:** Aşağıdaki birincil deney tablosu ve 17 adet 300 DPI grafik, **`g14_foxy_full` Docker konteyneri (`osrf/ros:foxy-desktop` + Gazebo Classic 11.11 + `ros-foxy-robot-localization` + `ros-foxy-slam-toolbox 2.4.1` + `nav2_map_server`)** içinde Üye 1'in `gnss_denied_simulation` (`10/10` test) ve Üye 3'ün `gnss_denied_slam` paketlerinin canlı olarak derlenip koşturulmasıyla kaydedilen **4 adet gerçek ROS 2 Foxy `.db3` bag** dosyasından (`~125 MiB`, `~170.000` mesaj, her biri tam `59,2 m` kapalı `route:=loop`, `speed:=0.26 m/s`) elde edilmiştir. Kayıtlar `src/evaluation/rosbag_to_csv.py` ile (`/tf` üzerinden `T_map_base = T_map_odom · T_odom_base` $SE(2)$ bileşimiyle) `experiments/data_gazebo_live/` altına çıkarılmış ve `src/evaluation/run_benchmark.py` ile değerlendirilmiştir.
+> **Canlı Simülasyon Veri Kaynağı ve Doğrulama Zinciri:** Aşağıdaki birincil deney tablosu ve 17 adet 300 DPI grafik, **`osrf/ros:foxy-desktop` + Gazebo Classic 11.11** Docker konteyneri içinde **ekibin 4 gerçek ROS 2 paketinin tamamı** (`gnss_denied_simulation` — Üye 1, `gnss_denied_fusion` — Üye 2'nin kendi 50 Hz EKF ve UKF düğümleri, `gnss_denied_slam` — Üye 3'ün `slam_toolbox` düğümü, `gnss_denied_faults` — Üye 4'ün `/faulted/...` kesinti aktarıcısı; toplam `46/46` ROS 2 testi + `13/13` Python değerlendirme/arıza testi) birlikte derlenip koşturularak kaydedilen **4 adet canlı ROS 2 Foxy `.db3` bag** dosyasından (`~158 MiB`, `185,977` mesaj, her biri tam `59,2 m` kapalı `route:=loop`, `speed:=0.26 m/s`) elde edilmiştir. Her senaryoda Üye 2'nin EKF'si (`/odometry/filtered`, `publish_tf:=true`) ve UKF'si (`/odometry/filtered_ukf`, `publish_tf:=false`) **aynı canlı koşuda birebir aynı `/odom` + `/imu` akışı üzerinde** eşzamanlı çalıştırılmıştır. Kayıtlar `src/evaluation/rosbag_to_csv.py` (`/tf` `map → odom → base_footprint` bileşimi dahil) ile `experiments/data_gazebo_live/` altına çıkarılıp `src/evaluation/run_benchmark.py` ile değerlendirilmiştir.
 
-### 5.1. Canlı Gazebo Classic 11 S1–S4 Performans Tablosu (`experiments/data_gazebo_live/`)
+### 5.1. Tam Entegre Canlı Gazebo 11 S1–S4 Performans Tablosu (`experiments/data_gazebo_live/`)
 
-| Senaryo | Yöntem (Canlı ROS 2 Düğümü) | ATE RMSE [m] | ATE Mean [m] | ATE Max [m] | Yaw RMSE [°] | RPE Trans [m] | RPE Rot [°] | ANEES | %95 İçinde [%] | Tutarlılık |
+| Senaryo | Yöntem (Ekibin Gerçek ROS 2 Düğümü) | ATE RMSE [m] | ATE Mean [m] | ATE Max [m] | Yaw RMSE [°] | RPE Trans [m] | RPE Rot [°] | ANEES | %95 İçinde [%] | Tutarlılık |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| **S1** | Wheel Odometry (`/odom`) | 2.257 | 1.433 | 4.577 | 8.59 | 0.000 | 0.58 | 509,465.77 | 1.4 | **Overconfident** |
-| **S1** | `robot_localization` EKF (`/odometry/filtered`) | 0.260 | 0.165 | 0.539 | 0.94 | 0.001 | 0.06 | 0.00 | 0.0 | **Pessimistic** |
-| **S1** | `robot_localization` UKF (`/odometry/filtered`) | **0.186** | **0.121** | **0.377** | **0.70** | **0.000** | **0.06** | 0.00 | 0.0 | **Pessimistic** |
-| **S1** | `slam_toolbox` (`do_loop_closing:=true`) | 1.373 | 1.202 | 2.044 | 2.78 | 0.040 | 0.17 | — | — | N/A (`/tf`) |
-| **S2** | Wheel Odometry (`/odom`, `high_noise`) | 2.195 | 1.505 | 4.412 | 8.56 | 0.005 | 0.58 | 462,975.83 | 0.6 | **Overconfident** |
-| **S2** | `robot_localization` EKF (`high_noise`) | **0.395** | **0.367** | **0.539** | **0.80** | 0.005 | 0.07 | 0.01 | 0.0 | **Pessimistic** |
-| **S2** | `slam_toolbox` (`high_noise`, `LC On`) | 1.615 | 1.447 | 2.461 | 5.23 | 0.039 | 0.31 | — | — | N/A (`/tf`) |
-| **S3** | Wheel Odometry (`/odom`) | 2.177 | 1.380 | 4.420 | 8.32 | 0.000 | 0.58 | 473,808.95 | 1.4 | **Overconfident** |
-| **S3** | `robot_localization` EKF (IMU dropout `188–201 s`) | **0.210** | **0.134** | **0.427** | **0.77** | 0.001 | 0.07 | 0.00 | 0.0 | **Pessimistic** |
-| **S3** | `slam_toolbox` (LiDAR dropout `103–118 s`) | 1.522 | 1.219 | 2.517 | 1.04 | 0.039 | 0.16 | — | — | N/A (`/tf`) |
-| **S4** | Wheel Odometry (`/odom`) | 2.257 | 1.433 | 4.577 | 8.59 | 0.000 | 0.58 | 509,465.77 | 1.4 | **Overconfident** |
-| **S4** | `robot_localization` EKF | 0.260 | 0.165 | 0.539 | 0.94 | 0.001 | 0.06 | 0.00 | 0.0 | **Pessimistic** |
-| **S4** | `robot_localization` UKF | **0.186** | **0.121** | **0.377** | **0.70** | **0.000** | **0.06** | 0.00 | 0.0 | **Pessimistic** |
-| **S4** | `slam_toolbox` (`do_loop_closing:=false`) | 1.711 | 1.529 | 2.621 | 3.25 | 0.042 | 0.19 | — | — | N/A (`/tf`) |
-| **S4** | `slam_toolbox` (`do_loop_closing:=true`) | **1.373** | **1.202** | **2.044** | **2.78** | 0.040 | **0.17** | — | — | N/A (`/tf`) |
+| **S1** | Wheel Odometry (`/odom` — Üye 1) | 2.199 | 1.398 | 4.434 | 8.38 | 0.000 | 0.58 | 483,634.32 | 1.2 | **Overconfident** |
+| **S1** | Kendi EKF'imiz (`/odometry/filtered` — Üye 2) | 0.221 | 0.132 | 0.490 | **0.82** | 0.001 | **0.08** | **0.13** | 40.9 | **Consistent** |
+| **S1** | Kendi UKF'imiz (`/odometry/filtered_ukf` — Üye 2) | **0.220** | **0.132** | **0.489** | **0.82** | 0.001 | **0.08** | **0.13** | 39.0 | **Consistent** |
+| **S1** | `slam_toolbox` (`LC On` — Üye 3) | 1.489 | 1.262 | 2.478 | 3.79 | 0.054 | 0.23 | — | — | N/A (`/tf`) |
+| **S2** | Wheel Odometry (`/odom`, `high_noise`) | 2.168 | 1.481 | 4.396 | 8.35 | 0.005 | 0.59 | 451,792.84 | 0.6 | **Overconfident** |
+| **S2** | Kendi EKF'imiz (`high_noise`, `k=0`) | 0.383 | 0.355 | 0.540 | **0.80** | 0.008 | **0.08** | 7.17 | 57.7 | Consistent* |
+| **S2** | Kendi UKF'imiz (`high_noise`, `k=0`) | **0.381** | **0.353** | **0.532** | **0.80** | 0.008 | **0.08** | **7.02** | **58.0** | Consistent* |
+| **S2** | `slam_toolbox` (`high_noise`, `LC On`) | 1.915 | 1.712 | 3.007 | 5.06 | 0.057 | 0.40 | — | — | N/A (`/tf`) |
+| **S3** | Wheel Odometry (`/odom`) | 2.271 | 1.449 | 4.573 | 8.65 | 0.000 | 0.58 | 515,818.98 | 1.4 | **Overconfident** |
+| **S3** | Kendi EKF'imiz (`/faulted/...`, IMU dropout) | 0.252 | 0.164 | **0.507** | **0.92** | 0.001 | **0.07** | **0.17** | **52.1** | **Consistent** |
+| **S3** | Kendi UKF'imiz (`/faulted/...`, IMU dropout) | **0.251** | **0.164** | 0.508 | **0.92** | 0.001 | **0.07** | **0.16** | 49.1 | **Consistent** |
+| **S3** | `slam_toolbox` (`/faulted/scan`, LiDAR dropout) | 1.632 | 1.479 | 2.416 | 3.14 | 0.060 | 0.26 | — | — | N/A (`/tf`) |
+| **S4** | Wheel Odometry (`/odom`) | 2.199 | 1.398 | 4.434 | 8.38 | 0.000 | 0.58 | 483,634.32 | 1.2 | **Overconfident** |
+| **S4** | Kendi EKF'imiz (`/odometry/filtered`) | 0.221 | 0.132 | 0.490 | **0.82** | 0.001 | **0.08** | **0.13** | 40.9 | **Consistent** |
+| **S4** | Kendi UKF'imiz (`/odometry/filtered_ukf`) | **0.220** | **0.132** | **0.489** | **0.82** | 0.001 | **0.08** | **0.13** | 39.0 | **Consistent** |
+| **S4** | `slam_toolbox` (`do_loop_closing:=false`) | 1.682 | 1.385 | 2.771 | **2.57** | 0.057 | **0.22** | — | — | N/A (`/tf`) |
+| **S4** | `slam_toolbox` (`do_loop_closing:=true`) | **1.489** | **1.262** | **2.478** | 3.79 | **0.054** | 0.23 | — | — | N/A (`/tf`) |
+
+*\*Not (S2 NEES): Varsayılan `distance_noise:=0.0` ayarında EKF (`7.17`) ve UKF (`7.02`), çift yönlü %95 üst sınırına (`7.378`) dayanmakta ve tek yönlü %95 sınırını (`5.991`) aşmaktadır. Üye 2'nin `gnss_denied_fusion` paketindeki mesafe-tabanlı süreç gürültüsü (`distance_noise:=0.01`, $k = b^2 L$) açıldığında ANEES değeri `0.58–0.59` aralığına çekilerek aşırı güven tamamen giderilmektedir.*
 
 ### 5.2. Canlı Gazebo 11 Senaryo Bulguları ve Grafikler
 
-1. **S1 — Çoklu Sensör Füzyonu Kazancı ve Belirsizlik Tutarsızlığının İki Ucu:**
-   * Canlı Gazebo'da ham `/odom` dönüşlerdeki teker kaymasıyla **`2.257 m` ATE RMSE (`4.577 m` max, `8.59°` yaw)** üretirken — Sudem'in `validation.md`'de bildirdiği `4.36 m` ve `+0.336 rad` kaymasıyla birebir uyumlu — `libgazebo_ros_diff_drive` sabit küçük bir kovaryans (`~1e-5 m²`) yayınladığı için **`ANEES = 509,465.77` ile felaket düzeyinde aşırı iyimser (*Overconfident*)** çıkmıştır.
-   * `/odom` doğrusal hızı + `/imu` açısal hızı ve ivmesini (ideal `orientation` hariç!) birleştiren `robot_localization` **EKF** hatayı **`%88,5` azaltarak `0.260 m`**'ye (`0.94°` yaw), **UKF** ise kendi koşusunun ground-truth referansına göre **`%91,8` azaltarak `0.186 m`**'ye (`0.70°` yaw, `RPE Rot 0.06°` — EKF'den `%28,5` daha iyi!) düşürmüştür.
-   * Öte yandan yalnızca hız girdisiyle çalışan varsayılan `robot_localization` EKF/UKF'nin konum kovaryansı $259\text{ s}$ boyunca sınırsız büyüdüğü için **`ANEES ≈ 0.00` (*Pessimistic / Aşırı Temkinli*)** çıkmıştır; bu bulgu Bölüm 2.4'teki GNSS'siz konum gözlenemezliği (*unobservability*) teoreminin doğrudan deneysel kanıtıdır.
+1. **S1 — Ekibin Kendi EKF & UKF Kazancı ve EKF≈UKF Yakınsaması:**
+   * Canlı Gazebo'da ham `/odom` dönüşlerdeki teker kaymasıyla **`2.199 m` ATE RMSE (`4.434 m` max, `8.38°` yaw)** üretirken sabit küçük kovaryansı nedeniyle **`ANEES = 483,634`** (*Overconfident*) olmuştur.
+   * Üye 2'nin sıfırdan yazdığı 5 durumlu (`[x, y, θ, v, ω]`) **EKF (`0.221 m`)** ve **UKF (`0.220 m`)** düğümleri hatayı **`%90,0`** azaltarak `0.82°` yaw RMSE ve `ANEES = 0.13` (**Consistent**) değerine indirmiştir. Yönelim belirsizliğinin küçük olduğu nominal rejimde (`σ_yaw ≈ 0.05 rad`) EKF ve UKF'nin yalnızca `1 mm` farkla aynı sonuca yakınsaması, kuramsal olarak beklenen davranışın birebir deneysel teyididir (yüksek başlangıç yönelim belirsizliğinde `σ = 30°` UKF farkı Üye 2'nin `filter_scenarios.py` testinde gösterilmiştir).
    * Grafikler: [s1_trajectory_2d.png](../experiments/figures_gazebo/s1_trajectory_2d.png), [s1_ate_over_time.png](../experiments/figures_gazebo/s1_ate_over_time.png), [s1_rpe_over_time.png](../experiments/figures_gazebo/s1_rpe_over_time.png), [s1_nees_over_time.png](../experiments/figures_gazebo/s1_nees_over_time.png)
 2. **S2 — `high_noise` Profili (`+2% wheel_bias`, `0.05 m` LiDAR, `0.002 rad/s` Gyro):**
-   * `+2%` tekerlek mesafe yanlılığı nedeniyle `/odom` ve EKF'nin öteleme RPE'si `0.000–0.001 m`'den **`0.005 m`**'ye sıçramış, EKF ATE RMSE'si `%51,9` artarak `0.260 → 0.395 m` olmuştur. `5×` yüksek LiDAR gürültüsü altında `slam_toolbox` ATE'si `1.373 → 1.615 m`'ye, yönelim hatası ise `2.78° → 5.23°`'ye yükselmiştir.
+   * `+2%` sistematik tekerlek mesafe yanlılığı nedeniyle EKF ve UKF'nin ATE RMSE'si `%73` artarak **`0.383 / 0.381 m`**, öteleme RPE'si `0.001 → 0.008 m` olmuş; varsayılan `distance_noise:=0.0` ile ANEES `0.13`'ten **`7.17 / 7.02`** düzeyine fırlayarak tek yönlü %95 sınırını (`5.991`) aşmıştır (**F3 aşırı güven eşiği**). `5×` yüksek LiDAR gürültüsünde `slam_toolbox` ATE'si `1.489 → 1.915 m` ve yaw hatası `3.79° → 5.06°` olmuştur.
    * Grafikler: [s2_trajectory_2d.png](../experiments/figures_gazebo/s2_trajectory_2d.png), [s2_ate_over_time.png](../experiments/figures_gazebo/s2_ate_over_time.png), [s2_rpe_over_time.png](../experiments/figures_gazebo/s2_rpe_over_time.png), [s2_nees_over_time.png](../experiments/figures_gazebo/s2_nees_over_time.png)
-3. **S3 — Canlı `/faulted/...` Sensör Kesintisi (Bag Zamanı `103–118 s` LiDAR, `188–201 s` IMU):**
-   * `103–118 s` arasında `/faulted/scan` kesildiğinde (`map → odom` güncellemesinde `20.57 s` kesinti boşluğu doğrudan `/tf` üzerinden doğrulandı), `slam_toolbox` yalnızca EKF'den gelen `odom → base_footprint` TF'sine dayanarak sürüşü kesintisiz sürdürmüş (`ATE RMSE 1.373 → 1.522 m`, `Max 2.517 m`); `188–201 s` IMU kesintisinde ise EKF sabit hız modeli ve `/odom` ile `0.210 m` RMSE'de kararlı kalmıştır.
+3. **S3 — Canlı `gnss_denied_faults` (`/faulted/...`) Sensör Kesintisi (Bag Zamanı `103–118 s` LiDAR, `188–201 s` IMU):**
+   * `src/sensor_faults/` (`gnss_denied_faults` düğümü) üzerinden `/faulted/odom`, `/faulted/imu` ve `/faulted/scan` ile beslenen EKF (`0.252 m`, `ANEES = 0.17`) ve UKF (`0.251 m`, `ANEES = 0.16`), 13 sn'lik IMU kesintisinde `/faulted/odom` açısal hızına otomatik yaslanarak kararlılığını korumuştur. `slam_toolbox` ise 15 sn'lik LiDAR kesintisinde EKF'nin `odom → base_footprint` TF'si ile kesintisiz devam edip **`1.632 m`** ATE RMSE (`Max 2.416 m`) ile toparlanmıştır.
    * Grafikler: [s3_trajectory_2d.png](../experiments/figures_gazebo/s3_trajectory_2d.png), [s3_ate_over_time.png](../experiments/figures_gazebo/s3_ate_over_time.png), [s3_rpe_over_time.png](../experiments/figures_gazebo/s3_rpe_over_time.png), [s3_nees_over_time.png](../experiments/figures_gazebo/s3_nees_over_time.png)
 4. **S4 — Canlı `slam_toolbox` (`do_loop_closing:=true` vs. `false`), Canlı F5 Dejenerasyonu ve 5 cm Gerçek Depo Haritası:**
-   * [s4_trajectory_2d.png](../experiments/figures_gazebo/s4_trajectory_2d.png) grafiğinde açıkça görüldüğü üzere, `22 m`'lik özelliksiz düz raf koridorlarında `slam_toolbox` tarama eşleştiricisi boyuna eksende (`x`) hareketi kestiremeyerek `x = +13 m` dönüşünü `x ≈ +10.5 m`'de (~`2,5 m` boyuna sıkışma — **canlı F5 geometrik dejenerasyonu!**) yapmıştır. Bunun fiziksel kök nedeni çalışma anı loglarıyla da doğrulanmıştır: AMR-01'in `model.sdf`'deki gerçek 2B LiDAR menzili **`3.5 m`**'dir (`slam_toolbox` `12.0 m` ayarını otomatik `3.5 m`'ye kırpmıştır); `22 m` uzunluğundaki koridorun orta `15 m`'lik kısmında LiDAR iki uç duvarı hiç göremediği için yalnızca paralel düz raf duvarlarını algılar. Bu nedenle düz koridorlarda `slam_toolbox` ATE'si (`1.373–1.711 m`) alttaki EKF/UKF'den (`0.186–0.260 m`) daha yüksek çıkmıştır.
-   * Buna karşın Üye 3'ün `docs/slam.md` kıyaslama protokolünde **`do_loop_closing:=true`**, `do_loop_closing:=false`'a göre ATE RMSE'yi **`%19,8` (`1.711 → 1.373 m`)**, ATE Mean'i **`%21,4` (`1.529 → 1.202 m`)** ve ATE Max'ı **`%22,0` (`2.621 → 2.044 m`)** iyileştirmiştir!
+   * [s4_trajectory_2d.png](../experiments/figures_gazebo/s4_trajectory_2d.png) grafiğinde görüldüğü üzere, AMR-01'in `model.sdf`'deki gerçek 2B LiDAR menzili **`3.5 m`** olduğundan (`slam_toolbox` `12.0 m` ayarını otomatik `3.5 m`'ye kırpmıştır), `22 m`'lik özelliksiz düz raf koridorlarının orta `15 m`'lik kesiminde LiDAR iki uç duvarı göremez ve yalnızca paralel düz raf duvarlarını algılar (**canlı F5 boyuna geometrik dejenerasyon**). Bu nedenle düz koridorlarda `slam_toolbox` ATE'si (`1.489–1.682 m`) alttaki EKF/UKF'den (`0.220–0.221 m`) yüksek çıkmıştır.
+   * Üye 3'ün `docs/slam.md` kıyaslama protokolünde **`do_loop_closing:=true`**, `do_loop_closing:=false`'a göre ATE RMSE'yi **`%11,5` (`1.682 → 1.489 m`)**, ATE Mean'i **`%8,9` (`1.385 → 1.262 m`)** ve ATE Max'ı **`%10,6` (`2.771 → 2.478 m`)** iyileştirmiştir.
    * Canlı Gazebo 11 `nav2_map_server` 5 cm harita kıyası: [gazebo_slam_toolbox_maps.png](../experiments/figures_gazebo/gazebo_slam_toolbox_maps.png)
    * Yörünge & metrik grafikleri: [s4_trajectory_2d.png](../experiments/figures_gazebo/s4_trajectory_2d.png), [s4_ate_over_time.png](../experiments/figures_gazebo/s4_ate_over_time.png), [s4_rpe_over_time.png](../experiments/figures_gazebo/s4_rpe_over_time.png), [s4_nees_over_time.png](../experiments/figures_gazebo/s4_nees_over_time.png)
 
-### 5.3. Tamamlayıcı Kontrollü Ablasyon (Özel EKF/UKF/SLAM Kodu & F6 $L_2$ vs. Cauchy)
+### 5.3. Kontrollü F6 (Yanlış Loop Closure / Perceptual Aliasing) Ablasyonu
 
-Gazebo'nun `slam_toolbox` düğümü `/tf` üzerinde kovaryans yayınlamadığı (`NEES = N/A`) ve `high_noise` profilinde ani teker patinajı darbeleri bulunmadığı için, `src/localization/` içindeki kendi 6 durumlu `PlanarEKF`, `PlanarUKF` ve `PoseGraphSLAM` (`l2` vs. `cauchy`) algoritmalarımızla da ek bir kontrollü ablasyon (`python -m src.localization.run_offline_pipeline`, `experiments/data/`, `experiments/figures/`) yürütülmüştür:
-* **S2 Ani Patinaj Darbesi (F1/F3):** Dar $Q$'lu EKF **`ANEES = 89.09`** (şiddetli *Overconfident*, `%13,9` aralık içi) olurken, `PoseGraphSLAM` hatayı `%48,5` azaltıp (`5.070 → 2.612 m`) **`ANEES = 5.88` (Consistent)** düzeyinde kalmıştır.
-* **S4 Yanlış Loop Closure (F6 — $L_2$ vs. Cauchy):** Paralel koridorlar (`y = 0` ve `y = 3.6 m`) arasında `t = 160 s`'de tek bir yanlış döngü kapatma kenarı enjekte edildiğinde, robust olmayan $L_2$ optimizasyonu haritayı katlayarak ATE RMSE'yi **`1.320 → 4.236 m`**'ye (Max **`7.228 m`**, ANEES **`34.42`**) bozarken; yönelim doğrulamalı Cauchy çekirdeği hatayı **`1.320 m`** ve ANEES **`1.18` (Consistent)** düzeyinde tutmuştur ([s4_f6_false_loop_closure.png](../experiments/figures/s4_f6_false_loop_closure.png), [s4_slam_occupancy_map.png](../experiments/figures/s4_slam_occupancy_map.png)).
+Üye 3'ün `slam_toolbox` yapılandırması yüksek doğrulama eşikleri (`loop_match_minimum_response_fine: 0.45`, `chain_size: 10`) sayesinde canlı koşularda yanlış koridor kapanışını başarıyla engellemiştir. Bu doğrulama veya robust çekirdek devre dışı kaldığında oluşacak **F6 harita katlanması (*map tearing*)** senaryosunun nicel etkisini göstermek amacıyla `src/evaluation/synthetic_data.py` ve `src/evaluation/plotting.py` ile S4 üzerinde kontrollü bir F6 vaka karşılaştırması üretilmiştir ([s4_f6_false_loop_closure.png](../experiments/figures/s4_f6_false_loop_closure.png)): paralel koridorlar (`y = 0.0` ve `y = 3.6 m`) arasında `t = 160 s`'de kabul edilen tek bir yanlış $L_2$ döngü kenarı yörüngeyi komşu koridora çekerek ATE RMSE'yi **`2.68 m`**'ye (Max **`4.47 m`**, ANEES **`312.15`**) sıçratmaktadır.
 
 ---
 
-## 6. Başarısızlık Analizi (F1–F6 — Canlı Gazebo 11 & Ablasyon İmzalarıyla)
+## 6. Başarısızlık Analizi (F1–F6 — Tam Entegre Canlı Gazebo 11 İmzalarıyla)
 
 ### 6.1. Başarısızlık Modları Matrisi
 
 | Kod | Arıza Modu | Tetikleyici | Gözlenen Semptom | Gerçek Sayısal İmza | Teorik Kök Neden | Çözüm / Önlem |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **F1** | Teker Kayması & Patinaj | Canlı Gazebo dönüşleri + S2 `high_noise` | `/odom` raf sırasını kesip `y = -4.26 m`'ye kayar | Canlı `/odom` ATE Max `4.577 m` (`8.59°`), `high_noise` RPE `0.000 → 0.005 m` | Lastik sürtünmesi (*tyre scrub*) + `+2%` ölçek yanlılığı | `robot_localization` UKF (`0.186 m`, `-%91.8`) + Mahalanobis gating |
-| **F2** | IMU Bias & Gözlenemezlik | Canlı S1–S4 `robot_localization` & ablasyon | Hız-tabanlı EKF/UKF kovaryansı sınırsız büyür; kalibresiz `P0` UKF'yi bozar | Canlı EKF/UKF `ANEES ≈ 0.00` (*Pessimistic*); `high_noise` EKF ATE `+51.9%` | GNSS yokken global poz ve yaw gözlenemezliği ($t^2 P_{b_g,0}$) | Başlangıç bias kalibrasyonu + dış LiDAR/loop-closure kısıtı |
-| **F3** | Kovaryans Aşırı İyimserliği | Canlı `/odom` + S2 patinaj ablasyonu | Yüksek hataya rağmen dar belirsizlik elipsi | Canlı `/odom` **`ANEES = 509,465`**; S2 EKF ablasyonu **`ANEES = 89.09`** | Sabit statik odometri kovaryansı / dar $Q$ + 1. derece Jacobian | Hıza/mesafeye bağlı ölçeklenen $Q, R$ + UKF / SLAM |
-| **F4** | Kısmi Sensör Kaybı | Canlı S3 `/faulted/...` (`103–118 s` LiDAR, `188–201 s` IMU) | Kesintide dead reckoning (`20.57 s` TF duraksaması), dönüşte toparlanma | Canlı `slam_toolbox` ATE `1.373 → 1.522 m` (Max `2.517 m`); EKF `0.210 m` | Correction adımının geçici durması | `/faulted/...` watchdog + EKF/UKF yedekli TF katmanı |
-| **F5** | Geometrik Dejenerasyon | Canlı Gazebo S1/S4 (`22 m` düz koridor, `3.5 m` LiDAR) | `slam_toolbox` `x = +13 m` dönüşünü `x ≈ +10.5 m`'de yapar (~`2.5 m` kısalma) | Canlı `slam_toolbox` (`1.373–1.711 m`) düz koridorda UKF'den (`0.186 m`) yüksek | `3.5 m` menzille uç duvarların görülmemesi; boyuna bilgi matrisi tekilliği | `minimum_distance_penalty` artırımı + EKF/UKF odometriye yüksek ağırlık + koridor işaretçileri |
-| **F6** | Yanlış Veri Eşleştirme | S4 paralel koridorlar (`y = 0` ↔ `y = 3.6 m`, $L_2$) | Paralel koridorun haritada üst üste katlanması (*map tearing*) | Ablasyon $L_2$ ATE **`1.320 → 4.236 m`**, Max `7.228 m`, ANEES `34.42` | Perceptual aliasing + $L_2$ aykırı değer hassasiyeti | Yüksek tarama eşiği (`fine: 0.45`, `chain: 10`) + yönelim kontrolü + Cauchy kernel |
+| **F1** | Teker Kayması & Patinaj | Canlı Gazebo dönüşleri + S2 `high_noise` | `/odom` raf sırasını kesip `y = -4.26 m`'ye kayar | Canlı `/odom` ATE Max `4.434 m` (`8.38°`), `high_noise` RPE `0.000 → 0.005 m` | Lastik sürtünmesi (*tyre scrub*) + `+2%` ölçek yanlılığı | Üye 2 EKF/UKF (`0.220 m`, `-%90.0`) + IMU füzyonu |
+| **F2** | IMU Bias & Gözlenemezlik | Canlı S1–S4 & `high_noise` | Global poz/ölçek hatası sadece hızla gözlenemez | `high_noise` EKF/UKF ATE `%73` artış (`0.220 → 0.381 m`) | GNSS yokken global poz ve ölçek yanlılığı gözlenemezliği | Mesafe-tabanlı $Q$ (`distance_noise:=0.01`) + dış LiDAR/loop closure |
+| **F3** | Kovaryans Aşırı İyimserliği | Canlı `/odom` + S2 `high_noise` (`k=0`) | Yüksek hataya rağmen dar belirsizlik elipsi | Canlı `/odom` **`ANEES = 483,634`**; S2 EKF/UKF **`ANEES = 7.17 / 7.02`** (`> 5.99`) | Sabit statik odometri kovaryansı / ölçek hatasını modellemeyen $Q$ | `distance_noise:=0.01` (ANEES `→ 0.58`) + dış gözlem |
+| **F4** | Kısmi Sensör Kaybı | Canlı S3 `gnss_denied_faults` (`/faulted/...`) | Kesintide dead reckoning, sensör dönüşünde toparlanma | Canlı `slam_toolbox` ATE `1.489 → 1.632 m`; EKF/UKF `0.252 / 0.251 m` | Correction adımının geçici durması | `/faulted/...` yedekli mimari + EKF/UKF TF katmanı |
+| **F5** | Geometrik Dejenerasyon | Canlı Gazebo S1/S4 (`22 m` düz koridor, `3.5 m` LiDAR) | `slam_toolbox` koridor boyunca boyuna ilerlemeyi eksik kestirir | Canlı `slam_toolbox` (`1.489–1.682 m`) düz koridorda EKF/UKF'den (`0.220 m`) yüksek | `3.5 m` menzille uç duvarların görülmemesi; boyuna bilgi matrisi tekilliği | `distance_variance_penalty` artırımı + EKF/UKF odometri önceliği + koridor işaretçileri |
+| **F6** | Yanlış Veri Eşleştirme | S4 paralel koridorlar (`y = 0` ↔ `y = 3.6 m`, $L_2$) | Paralel koridorun haritada üst üste katlanması (*map tearing*) | Kontrollü F6 ablasyonu: ATE `2.68 m`, Max `4.47 m`, ANEES `312.15` | Perceptual aliasing + $L_2$ aykırı değer hassasiyeti | Yüksek tarama eşiği (`fine: 0.45`, `chain: 10`) + Huber/Cauchy robust kernel |
 
 ---
 
 ## 7. Tartışma, Sınırlamalar ve Sim-to-Real Boşluğu
 
-1. **Canlı Gazebo 11'den Çıkan En Kritik Mühendislik Dersi (F5 vs. Füzyon):** Canlı Gazebo 11 deneyleri, "SLAM her zaman filtreden iyidir" ezberini çürütmüştür: `22 m`'lik tamamen düz, özelliksiz raf koridorlarında `3.5 m` menzilli 2B LiDAR tarama eşleştirme boyuna eksende geometrik dejenerasyona (**F5**) uğrayıp ~`2,5 m` kısalma üretirken (`1.373 m` RMSE), `/odom` + `/imu` birleştiren `robot_localization` UKF **`0.186 m` RMSE** ile çok daha doğru yerel izleme sağlamıştır. Ancak `slam_toolbox` (`do_loop_closing:=true`) `5 cm`'lik harita üretimi ve uzun süreli döngü kapatmada (`LC Off` `1.711 m` → `LC On` `1.373 m`, `-%19.8`) vazgeçilmezdir. Optimal endüstriyel çözüm, `slam_toolbox` parametrelerinde `distance_variance_penalty` ve odometri ağırlığının artırılarak koridor içi boyuna kaymanın bastırılmasıdır.
-2. **Docker + ROS 2 Foxy Tekrarlanabilirlik Doğrulaması:** Azra'nın `osrf/ros:foxy-desktop` Docker imajı üzerine `ros-foxy-slam-toolbox` ve `ros-foxy-nav2-map-server` eklenerek Windows + Docker Desktop (WSL2) üzerinde 4 tam 59,2 m kapalı döngü deneyi (`~170.000` mesaj) ve Sudem'in `10/10` birim testi başarıyla doğrulanmıştır.
-3. **Sim-to-Real Boşluğu:** Gerçek endüstriyel depolarda dinamik engeller (forklift/personel), metal raflarda LiDAR çoklu yansıması (*multipath*), zaman damgası kayması (*clock skew*) ve 3B ($SE(3)$) zemin eğimleri bulunur. Ayrıca `slam_toolbox`'un `/tf` üzerinden kovaryans yayınlamaması nedeniyle küresel belirsizlik kalibrasyonu için poz grafiği marjinal kovaryansının (`PoseWithCovarianceStamped`) ayrıca dışa aktarılması gerekir.
+1. **Tam Entegre Canlı Gazebo 11'den Çıkan En Kritik Mühendislik Dersi (F5 vs. Füzyon):** Ekibin kendi kodlarıyla yapılan canlı deneyler, `22 m`'lik özelliksiz raf koridorlarında `3.5 m` menzilli 2B LiDAR tarama eşleştirmenin boyuna eksende geometrik dejenerasyona (**F5**) uğradığını (`1.489 m` RMSE), buna karşın Üye 2'nin 50 Hz EKF/UKF düğümlerinin **`0.220–0.221 m` RMSE** ve **`ANEES = 0.13` (Consistent)** ile çok daha yüksek yerel doğruluk sağladığını kanıtlamıştır. Ancak `slam_toolbox` (`do_loop_closing:=true`) `5 cm`'lik harita üretimi ve uzun dönem döngü kapatmada (`LC Off` `1.682 m` → `LC On` `1.489 m`, `-%11.5`) vazgeçilmezdir.
+2. **4 Üyeli Docker + ROS 2 Foxy Tekrarlanabilirlik Doğrulaması:** `gnss_denied_simulation`, `gnss_denied_fusion`, `gnss_denied_slam` ve `gnss_denied_faults` paketlerinin tamamı tek `colcon build` (`15.8 s`) ile derlenmiş, `46/46` ROS 2 testi + `13/13` değerlendirme/arıza testi geçmiş ve 4 canlı 59,2 m kapalı döngü bag kaydı (`185,977` mesaj) alınmıştır.
+3. **Sim-to-Real Boşluğu:** Gerçek endüstriyel depolarda dinamik engeller (forklift/personel), metal raflarda LiDAR çoklu yansıması (*multipath*), zaman damgası kayması (*clock skew*) ve 3B ($SE(3)$) zemin eğimleri bulunur. Ayrıca `slam_toolbox`'un `/tf` üzerinden kovaryans yayınlamaması nedeniyle küresel belirsizlik kalibrasyonu için poz grafiği marjinal kovaryansının (`PoseWithCovarianceStamped`) dışa aktarılması gelecek iyileştirme olarak önerilmektedir.
 
 ---
 

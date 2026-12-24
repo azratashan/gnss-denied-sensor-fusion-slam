@@ -81,9 +81,9 @@ gnss-denied-sensor-fusion-slam/
 ## 5. Kurulum, Simülasyon ve Değerlendirme Hattı
 
 - **Üye 1 (`sudem/simulation-sensor-integration`):** Ubuntu 20.04, ROS 2 Foxy, Gazebo Classic 11, AMR-01, `32 × 24 m` 5 koridorlu depo.
-- **Üye 2 (`azra/ekf-ukf`):** `osrf/ros:foxy-desktop` Docker altyapısı + `/odometry/filtered` & `odom → base_footprint` TF arayüzü.
+- **Üye 2 (`azra/ekf-ukf`):** `osrf/ros:foxy-desktop` Docker altyapısı + `gnss_denied_fusion` (50 Hz kendi EKF & UKF düğümleri, `/odometry/filtered`, `/odometry/filtered_ukf`, `odom → base_footprint` TF, `distance_noise` desteği).
 - **Üye 3 (`zeynep-zumral-slam`):** `gnss_denied_slam` (`slam_toolbox` `async_slam_toolbox_node`), `5 cm` `/map`, `map → odom` TF, `do_loop_closing:=true/false`.
-- **Üye 4 (`src/evaluation/` — Kerem Bilgiç):** Saf Python (`numpy`, `matplotlib`, `PyYAML`, `pytest`, opsiyonel `rosbags`) ile `/tf` (`map → odom → base_footprint`) bileşimi, ATE/RPE/NEES ve 300 DPI grafik üretimi.
+- **Üye 4 (`kerem/evaluation-analysis` — Kerem Bilgiç):** `src/sensor_faults/` (`gnss_denied_faults` `/faulted/...` kesinti düğümü) + `src/evaluation/` (`/tf` bileşimi, ATE/RPE/NEES, 300 DPI grafikler).
 
 ### Kurulum ve Çalıştırma
 
@@ -92,13 +92,16 @@ git clone https://github.com/azratashan/gnss-denied-sensor-fusion-slam.git
 cd gnss-denied-sensor-fusion-slam
 pip install -r requirements.txt
 
-# 1. Değerlendirme birim testlerini çalıştır (11/11 — gerçek .db3 bag + /tf testi dahil)
-pytest tests/test_evaluation.py -v
+# 1. Değerlendirme ve arıza enjeksiyonu birim testlerini çalıştır (13/13)
+pytest tests/test_evaluation.py tests/test_sensor_faults.py -v
 
-# 2. Canlı ROS 2 Foxy bag (.db3/.mcap) dosyasını /tf (slam_toolbox) dahil 8 sütunlu CSV'ye çevir
+# 2. (ROS 2 Foxy Docker içi) S3 sensör kesintisi düğümünü başlat
+ros2 run gnss_denied_faults fault_injector --ros-args -p scenario:=s3
+
+# 3. Canlı ROS 2 Foxy bag (.db3/.mcap) dosyasını /tf (slam_toolbox) dahil 8 sütunlu CSV'ye çevir
 python -m src.evaluation.rosbag_to_csv path/to/live_bag --scenario s4 --slam-key slam
 
-# 3. Canlı Gazebo 11 CSV'leri üzerinden S1–S4 benchmark metriklerini (ATE, RPE, NEES) ve 300 DPI grafikleri üret
+# 4. Canlı Gazebo 11 CSV'leri üzerinden S1–S4 benchmark metriklerini (ATE, RPE, NEES) ve 300 DPI grafikleri üret
 python -m src.evaluation.run_benchmark
 ```
 
@@ -122,7 +125,7 @@ Detaylı kuramsal çerçeve ($SE(2)$, Filtering vs. Smoothing, Gürültü Modell
 | 13.12.2026 | Üye 1 (`sudem/simulation-sensor-integration`) ROS 2 Foxy + Gazebo Classic 11 endüstriyel depo simülasyonunu, AMR-01 modelini ve gürültü profillerini tamamladı (10/10 test). | Simülasyon altyapısı doğrulandı. | EKF/UKF ve SLAM düğümlerinin entegrasyonu yapılacak. |
 | 16.12.2026 | Üye 4 değerlendirme motoru (`src/evaluation/`), S1–S4 benchmark hattı ve ilk teknik rapor oluşturuldu. | Temel değerlendirme hattı kuruldu. | Ekip branch'lerinin arayüzlerine göre entegrasyon revizyonu yapılacak. |
 | 22.12.2026 | Üye 2 (`azra/ekf-ukf`) ROS 2 Foxy + Gazebo 11 Docker altyapısını Ubuntu 22.04 üzerinde doğruladı; Üye 3 (`zeynep-zumral-slam`) `slam_toolbox` tabanlı `gnss_denied_slam` paketini ve EKF→SLAM arayüzünü tamamladı. | Simülasyon, Docker ve SLAM modülleri hazır. | Aşama 4 değerlendirme motoru ve rapor yeni arayüzlere göre revize edilecek. |
-| 24.12.2026 | Üye 4 (Kerem Bilgiç — `032490001`) `kerem/evaluation-analysis` dalında değerlendirme motorunu (`src/evaluation/`, `/tf` `map→odom→base_footprint` bileşimi, `11/11` test), canlı Gazebo 11 + Docker ROS 2 Foxy S1–S4 deney çıktılarını (`experiments/data_gazebo_live/`, `experiments/figures_gazebo/`), final teknik raporu ([docs/technical_report.md](docs/technical_report.md)) ve sunum planını ([docs/presentation_outline.md](docs/presentation_outline.md)) tamamladı. | Aşama 4 (değerlendirme, canlı Gazebo deneyleri, rapor & sunum) tamamlandı. | Ekip branch'leri (`sudem`, `azra`, `zeynep`, `kerem`) `main` üzerinde birleştirilecek ve CV PDF'leri eklenecek. |
+| 25.12.2026 | Üye 2'nin yeni `gnss_denied_fusion` (kendi 50 Hz EKF & UKF) paketi + Üye 4'ün yeni `src/sensor_faults/` (`gnss_denied_faults` `/faulted/...`) paketi + Üye 1 ve Üye 3 paketleri birlikte derlenip (`46/46` ROS 2 testi + `13/13` değerlendirme/arıza testi) 4 tam 59.2 m canlı Gazebo 11 bag'i (`185,977` mesaj) kaydedildi; final rapor ([docs/technical_report.md](docs/technical_report.md)) ve sunum planı ([docs/presentation_outline.md](docs/presentation_outline.md)) tamamen ekibin kendi kodlarının sonuçlarıyla güncellendi. | 4 üyeli tam entegre canlı sistem doğrulandı ve `kerem/evaluation-analysis` güncellendi. | Tüm branch'ler `main` üzerinde birleştirilecek ve CV PDF'leri eklenecek. |
 
 ---
 
