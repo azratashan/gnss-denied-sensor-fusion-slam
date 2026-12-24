@@ -18,6 +18,8 @@ def generate_launch_description():
         DeclareLaunchArgument('imu_topic', default_value='/imu'),
         DeclareLaunchArgument('output_topic', default_value='/odometry/filtered'),
         DeclareLaunchArgument('publish_tf', default_value='true'),
+        # m²/m; 0 = kapalı. high_noise için önerilen değer 0.01 (gerekçe: ekf.py).
+        DeclareLaunchArgument('distance_noise', default_value='0.0'),
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         Node(
             package='gnss_denied_fusion',
@@ -27,6 +29,8 @@ def generate_launch_description():
             parameters=[{
                 'publish_tf': ParameterValue(
                     LaunchConfiguration('publish_tf'), value_type=bool),
+                'distance_noise': ParameterValue(
+                    LaunchConfiguration('distance_noise'), value_type=float),
                 'use_sim_time': ParameterValue(
                     LaunchConfiguration('use_sim_time'), value_type=bool),
             }],

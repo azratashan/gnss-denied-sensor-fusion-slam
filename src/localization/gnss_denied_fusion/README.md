@@ -117,6 +117,44 @@ Başlangıç yönelimi σ = 30° ile bilinmediğinde (en uzak nokta, 26,3 m):
 
 Bu sensörlerle ve bilinen başlangıçla σ_yaw ≈ 0,05 rad kalır; EKF yeterlidir.
 
+## Mesafeyle büyüyen süreç gürültüsü (`distance_noise`)
+
+Varsayılan Q yalnızca zamanla büyür. `high_noise` profilindeki %2 tekerlek ölçek
+hatası ise yolla birikir; filtre bunu bilmediği için düz koridorda aşırı güvenli
+kalır. `distance_noise` (k, m²/m) her adımda ilerleme doğrultusundaki konum
+varyansına k·|v|·dt ekler. EKF ve UKF'de ortaktır, **varsayılan 0'dır (kapalı)**:
+
+```bash
+docker/run.sh exec ros2 launch gnss_denied_fusion ekf.launch.py distance_noise:=0.01
+```
+
+k = b²·L ile seçildi: ölçek hatası b = 0,02, en uzun düz yol L = 26 m → k ≈ 0,01.
+Değer referans hatasına göre ayarlanmadı.
+
+Aynı kayıt filtreye iki kez verildi (`filter_scenarios`, d = 2; tutarlı filtrede
+ortalama 2 beklenir, tek örneklerin %95'i 5,99'un altında kalmalıdır):
+
+| Kayıt | Filtre | k | Ortalama NEES | En büyük | 5,99 altında | Bitiş hatası |
+|---|---|---:|---:|---:|---:|---:|
+| loop_high_noise | EKF | 0 | 7,99 | 24,47 | %52,8 | 0,507 m |
+| loop_high_noise | EKF | 0,01 | **0,59** | 1,10 | %100 | 0,507 m |
+| loop_high_noise | UKF | 0 | 7,84 | 23,81 | %53,0 | 0,507 m |
+| loop_high_noise | UKF | 0,01 | **0,58** | 1,07 | %100 | 0,507 m |
+| loop_normal | EKF | 0 | 0,17 | 0,42 | %100 | 0,492 m |
+| loop_normal | EKF | 0,01 | 0,13 | 0,37 | %100 | 0,492 m |
+| loop_normal | UKF | 0 | 0,17 | 0,41 | %100 | 0,492 m |
+| loop_normal | UKF | 0,01 | 0,13 | 0,37 | %100 | 0,492 m |
+
+- Terim aşırı güveni giderir ama filtreyi bu kez temkinli yapar (0,59 < 2). Güvenli
+  taraftadır, ancak "tam tutarlı" değildir.
+- Konum kestirimi değişmez; terim yalnızca bildirilen belirsizliği düzeltir. Ölçek
+  hatasını gidermek için mutlak konum ya da ölçek bilgisi veren bir ölçüm gerekir.
+- `normal` profilde ölçek hatası yoktur ve filtre zaten temkinlidir; terim orada
+  gereksizdir. Varsayılanın kapalı olmasının nedeni budur.
+- Terim rastgele yürüyüştür: varyans dönüş yolunda da büyür. Gerçek ölçek hatası
+  ise dönüşte azalır, bu yüzden rota sonunda belirsizlik fazla büyük kalır.
+- Profil başına tek kayıt kullanıldı; NEES değerleri koşudan koşuya değişir.
+
 ## Sonuç: kendi EKF'imiz (loop rotası, 2026-12-24)
 
 Profil başına bir canlı koşu, 0,26 m/s, arayüzsüz; iki filtre aynı koşuda aynı

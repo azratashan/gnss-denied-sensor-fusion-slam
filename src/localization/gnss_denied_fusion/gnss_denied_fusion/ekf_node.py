@@ -17,7 +17,8 @@ from rclpy.time import Time
 from sensor_msgs.msg import Imu
 from tf2_ros import TransformBroadcaster
 
-from gnss_denied_fusion.ekf import DEFAULT_Q, OMEGA, THETA, V, X, Y, Ekf
+from gnss_denied_fusion.ekf import (DEFAULT_DISTANCE_NOISE, DEFAULT_Q, OMEGA, THETA,
+                                    V, X, Y, Ekf)
 
 # Durumda olmayan eksenler (z, roll, pitch, vy ...) düzlem varsayımıyla sıfırdır.
 # Kovaryansta 0 "bilinmiyor" diye yorumlanabildiği için küçük bir değer yazılır.
@@ -55,7 +56,8 @@ class EkfNode(Node):
         # Bu süreden daha geç gelen ölçüm atılır (s).
         self.max_delay = self.declare_parameter('max_delay', 0.1).value
         self.filter = self.make_filter(
-            self.declare_parameter('process_noise', list(DEFAULT_Q)).value)
+            self.declare_parameter('process_noise', list(DEFAULT_Q)).value,
+            self.declare_parameter('distance_noise', DEFAULT_DISTANCE_NOISE).value)
         self.stamp = None            # filtrenin bulunduğu an (s, ölçüm damgası)
         self.published = -math.inf
 
@@ -65,9 +67,9 @@ class EkfNode(Node):
         self.create_subscription(Odometry, 'odom', self.on_odom, 50)
         self.create_subscription(Imu, 'imu', self.on_imu, 200)
 
-    def make_filter(self, q):
+    def make_filter(self, q, distance_noise):
         """Filtre çekirdeği; UKF düğümü yalnızca bunu değiştirir."""
-        return Ekf(q)
+        return Ekf(q, distance_noise)
 
     def advance(self, header):
         """Filtreyi ölçüm anına ilerletir; ölçüm kullanılamayacaksa False döner.

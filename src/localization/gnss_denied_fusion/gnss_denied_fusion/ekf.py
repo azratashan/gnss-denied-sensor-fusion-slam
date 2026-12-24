@@ -35,6 +35,21 @@ X, Y, THETA, V, OMEGA = range(5)
 # ayardan değil, model ve uygulamadan gelsin.
 DEFAULT_Q = (1.0e-4, 1.0e-4, 1.0e-5, 0.025, 0.02)
 
+# --- Mesafeyle büyüyen gürültü (isteğe bağlı, varsayılan kapalı) -------------
+# Yukarıdaki Q zamanla büyür; robotun ne kadar yol aldığını bilmez. Tekerlek
+# ölçeği yanlışsa (ör. high_noise'daki %2) hata zamanla değil YOLLA birikir ve
+# filtre düz koridorda aşırı güvenli kalır. k > 0 verilirse her adımda ilerleme
+# doğrultusundaki konum varyansına k·|v|·dt eklenir (k'nin birimi m²/m).
+#
+# k seçimi: ölçek hatası b ise L metre düz yolda hata b·L olur. Aynı yolda
+# k·L = (b·L)² olsun istenirse k = b²·L. b = 0,02 ve L = 26 m (rotanın en uzun
+# düz parçası) için k ≈ 0,01. Değer referans hatasına göre ayarlanmamıştır.
+#
+# Bu bir yaklaşımdır: gerçek hata sistematiktir (σ yolla doğru orantılı büyür,
+# geri dönüşte azalır), eklenen gürültü ise rastgele yürüyüştür (σ ~ karekök yol,
+# hiç azalmaz). Kestirimin kendisini iyileştirmez, belirsizliği düzeltir.
+DEFAULT_DISTANCE_NOISE = 0.0
+
 # Uzun veri boşluklarında tahmin bu boyda adımlara bölünür (s); doğrusallaştırma
 # yalnızca küçük adımlarda iyi bir yaklaşımdır.
 MAX_STEP = 0.05
@@ -94,25 +109,46 @@ def motion_jacobian(s, dt):
     return F
 
 
+def distance_covariance(s, dt, k):
+    """k·|v|·dt varyansını robotun baktığı doğrultuda 5x5 matrise yerleştirir.
+
+    u = [cos m, sin m] ilerleme yönü olmak üzere konum bloğu k·|v|·dt·u·uᵀ'dir.
+    Yana doğru belirsizlik eklenmez; onu zaten θ belirsizliği üretir.
+    """
+    middle = s[THETA] + 0.5*s[OMEGA]*dt
+    u = np.array([math.cos(middle), math.sin(middle)])
+    result = np.zeros((5, 5))
+    result[:2, :2] = k*abs(s[V])*dt * np.outer(u, u)
+    return result
+
+
+def check_distance_noise(k):
+    if not math.isfinite(k) or k < 0:
+        raise ValueError('distance_noise sonlu ve negatif olmayan bir sayı olmalı')
+    return k
+
+
 class Ekf:
-    def __init__(self, q=DEFAULT_Q):
+    def __init__(self, q=DEFAULT_Q, distance_noise=DEFAULT_DISTANCE_NOISE):
         q = np.asarray(q, dtype=float)
         if q.shape != (5,) or not np.all(np.isfinite(q)) or np.any(q < 0):
             raise ValueError('Q köşegeni 5 adet sonlu ve negatif olmayan sayı olmalı')
         self.Q = np.diag(q)
+        self.distance_noise = check_distance_noise(distance_noise)
         # odom çerçevesi tanım gereği robotun başladığı yerdir: başlangıç pozu
         # kesin (0, 0, 0) bilinir. Hızlar da duruşta sıfırdır.
         self.state = np.zeros(5)
         self.P = np.eye(5) * 1e-9
 
     def predict(self, dt):
-        """Tahmin: s = f(s),  P = F·P·Fᵀ + Q·dt"""
+        """Tahmin: s = f(s),  P = F·P·Fᵀ + Q·dt (+ mesafe terimi)"""
         steps = max(1, math.ceil(dt/MAX_STEP))
         for _ in range(steps if dt > 0 else 0):
             h = dt/steps
             F = motion_jacobian(self.state, h)   # önceki durumda hesaplanır
+            travel = distance_covariance(self.state, h, self.distance_noise)
             self.state = motion_model(self.state, h)
-            self.P = F @ self.P @ F.T + self.Q*h
+            self.P = F @ self.P @ F.T + self.Q*h + travel
 
     def update_wheel(self, vx, vyaw, var_vx, var_vyaw):
         """/odom ölçümü: z = [vx, vyaw],  h(s) = [v, ω].

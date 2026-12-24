@@ -14,8 +14,9 @@ import math
 
 import numpy as np
 
-from gnss_denied_fusion.ekf import (DEFAULT_Q, MAX_STEP, OMEGA, THETA, V,
-                                    motion_model, wrap)
+from gnss_denied_fusion.ekf import (DEFAULT_DISTANCE_NOISE, DEFAULT_Q, MAX_STEP,
+                                    OMEGA, THETA, V, check_distance_noise,
+                                    distance_covariance, motion_model, wrap)
 
 N = 5   # durum boyutu
 
@@ -75,11 +76,13 @@ def sigma_points(state, P, spread):
 class Ukf:
     """ekf.Ekf ile aynı arayüz: state, P, predict, update_wheel, update_gyro."""
 
-    def __init__(self, q=DEFAULT_Q, alpha=ALPHA, beta=BETA, kappa=KAPPA):
+    def __init__(self, q=DEFAULT_Q, alpha=ALPHA, beta=BETA, kappa=KAPPA,
+                 distance_noise=DEFAULT_DISTANCE_NOISE):
         q = np.asarray(q, dtype=float)
         if q.shape != (N,) or not np.all(np.isfinite(q)) or np.any(q < 0):
             raise ValueError('Q köşegeni 5 adet sonlu ve negatif olmayan sayı olmalı')
         self.Q = np.diag(q)
+        self.distance_noise = check_distance_noise(distance_noise)
         self.spread, self.wm, self.wc = sigma_weights(alpha, beta, kappa)
         self.state = np.zeros(N)
         self.P = np.eye(N) * 1e-9
@@ -94,6 +97,7 @@ class Ukf:
         steps = max(1, math.ceil(dt/MAX_STEP))
         for _ in range(steps if dt > 0 else 0):
             h = dt/steps
+            travel = distance_covariance(self.state, h, self.distance_noise)
             points = np.array([motion_model(p, h) for p in
                                sigma_points(self.state, self.P, self.spread)])
             # Açılar doğrudan toplanamaz: 179° ile -179°'nin ortalaması 0° değil
@@ -105,7 +109,7 @@ class Ukf:
             d -= shift
             self.state = center + shift
             self.state[THETA] = wrap(self.state[THETA])
-            self.P = (d.T * self.wc) @ d + self.Q*h
+            self.P = (d.T * self.wc) @ d + self.Q*h + travel
 
     def update_wheel(self, vx, vyaw, var_vx, var_vyaw):
         """/odom ölçümü: h(s) = [v, ω]. vy = 0 kısıtı modelin içindedir (bkz. ekf.py)."""

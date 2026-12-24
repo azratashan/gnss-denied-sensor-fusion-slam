@@ -12,10 +12,11 @@ from gnss_denied_fusion.ukf import ALPHA, BETA, KAPPA, Ukf
 class UkfNode(EkfNode):
     NAME = 'ukf_node'
 
-    def make_filter(self, q):
+    def make_filter(self, q, distance_noise):
         # Parametrelerin anlamı ve seçim gerekçesi ukf.py başındadır.
         return Ukf(q, *(self.declare_parameter(name, default).value for name, default in
-                        [('alpha', ALPHA), ('beta', BETA), ('kappa', KAPPA)]))
+                        [('alpha', ALPHA), ('beta', BETA), ('kappa', KAPPA)]),
+                   distance_noise=distance_noise)
 
 
 def main(args=None):

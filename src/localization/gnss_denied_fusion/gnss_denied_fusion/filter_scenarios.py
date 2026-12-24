@@ -10,6 +10,7 @@ Senaryolar:
   1. normal       : bütün veri, bilinen başlangıç
   2. imu kesintisi: /imu 90-150 s arasında yok (ilk iki dönüşü kapsar)
   3. yön belirsiz : başlangıç yönelimi σ = 30° ile bilinmiyor
+Son tablo, mesafe gürültüsü kapalı ve açıkken NEES tutarlılığını verir.
 """
 
 import argparse
@@ -87,6 +88,19 @@ def run(estimator, events, gap=None, heading_sigma=0.0):
     return history
 
 
+def nees(history, truth):
+    """Konum NEES'i (d = 2): eᵀ·P⁻¹·e. Tutarlı bir filtrede ortalaması 2'dir.
+
+    Çok büyükse filtre aşırı güvenli (P gerçek hatadan küçük), çok küçükse fazla
+    temkinlidir.
+    """
+    result = []
+    for t, s, P in history:
+        e = s[:2] - [np.interp(t, truth[:, 0], truth[:, i]) for i in (1, 2)]
+        result.append(e @ np.linalg.solve(P[:2, :2], e))
+    return np.array(result)
+
+
 def heading_truth(point, sigma, count=200001):
     """Yön belirsizken konumun gerçek dağılımı: (ortalama, kovaryans, örnekler).
 
@@ -102,7 +116,10 @@ def heading_truth(point, sigma, count=200001):
 def main():
     parser = argparse.ArgumentParser(description='EKF / UKF senaryo karşılaştırması')
     parser.add_argument('bag', help='rosbag2 klasörü')
-    events, truth = load(parser.parse_args().bag)
+    parser.add_argument('--distance-noise', type=float, default=.01,
+                        help='NEES tablosunda denenecek değer, m²/m')
+    args = parser.parse_args()
+    events, truth = load(args.bag)
 
     print('%-14s %-5s %14s %12s %14s %12s' % (
         'senaryo', '', 'bitiş hatası', 'yaw hatası', 'en büyük hata', 'son σ_yaw'))
@@ -138,4 +155,16 @@ def main():
         print('%-14s %9.2f %9.2f %9.2f %9.2f %16.2f m %10.2f m' % (
             label, m[0], m[1], math.sqrt(P[0, 0]), math.sqrt(P[1, 1]),
             math.hypot(*(m-mean)), math.sqrt(((samples-m)**2).sum(axis=1).mean())))
+
+    print('\nNEES (d = 2, beklenen ortalama 2, tek örnek için %95 üst sınır 5,99)')
+    print('%-5s %14s %10s %10s %10s %16s %14s' % (
+        '', 'distance_noise', 'ortalama', 'ortanca', 'en büyük', 'sınır altında', 'bitiş hatası'))
+    for label, kind in [('EKF', Ekf), ('UKF', Ukf)]:
+        for k in (0.0, args.distance_noise):
+            history = run(kind(distance_noise=k), events)
+            values = nees(history, truth)
+            print('%-5s %14g %10.2f %10.2f %10.2f %14.1f %% %12.4f m' % (
+                label, k, values.mean(), np.median(values), values.max(),
+                100*np.mean(values <= 5.991),
+                math.hypot(*(history[-1][1][:2]-truth[-1, 1:3]))))
     return 0
