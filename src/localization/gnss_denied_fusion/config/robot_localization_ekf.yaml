@@ -1,0 +1,92 @@
+# robot_localization EKF: /odom (twist) + /imu (jiroskop) -> /odometry/filtered
+#
+# *_config dizilerinin sırası (robot_localization durum vektörü):
+#   [x,  y,  z,
+#    roll, pitch, yaw,
+#    vx, vy, vz,
+#    vroll, vpitch, vyaw,
+#    ax, ay, az]
+# true = bu bileşen ölçüm olarak filtreye girer.
+#
+# Ölçüm gürültüsü (R) burada yazılmaz: robot_localization onu mesajların
+# covariance alanından okur. Normal profilde okunan varyanslar:
+#   /odom vx, vy: 1e-5 (m/s)²    /odom vyaw: 1e-3 (rad/s)²
+#   /imu  vyaw  : 4e-8 (rad/s)²
+
+ekf_filter_node:
+  ros__parameters:
+    # /clock 10 Hz yayınlandığı için gerçek çıktı frekansı bundan düşük olabilir;
+    # ayrıntı paketin README dosyasında.
+    frequency: 50.0
+    sensor_timeout: 0.1
+
+    # Düz zeminde diferansiyel sürüş: z, roll, pitch ve hızları sıfırda tutulur.
+    two_d_mode: true
+
+    # Takım kararı: odom -> base_footprint TF'inin tek sahibi bu düğümdür.
+    # Simülasyon publish_odom_tf:=false ile açılmalıdır.
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom
+
+    # --- Tekerlek odometrisi: yalnızca twist ---
+    # Konum/yaw kullanılmaz; bunlar aynı tekerlek hızlarının integralidir ve
+    # dönüşlerdeki kaymanın birikmiş hatasını taşır.
+    # vx  : ilerleme hızının tek kaynağı.
+    # vy  : her zaman 0 ölçülür; "yana kaymama" (nonholonomik) kısıtı görevi görür.
+    # vyaw: varyansı jiroskoptan 25000 kat büyük olduğundan IMU varken etkisi çok
+    #       küçük (loop sonunda 0,0005 rad ölçüldü); /imu kesilirse yönelimin
+    #       tek kaynağıdır.
+    odom0: odom
+    odom0_config: [false, false, false,
+                   false, false, false,
+                   true,  true,  false,
+                   false, false, true,
+                   false, false, false]
+    odom0_queue_size: 20
+    odom0_differential: false
+    odom0_relative: false
+
+    # --- IMU: yalnızca z ekseni açısal hızı ---
+    # orientation : simülatörün ideal yönelimini sızdırır, ASLA açılmaz.
+    # ax          : kapalı. Mesaj sigma = 0,017 m/s² bildiriyor, ancak ölçümde
+    #               durağanda -0,06 m/s² yanlılık ve hareket sırasında ±6,8 m/s²
+    #               titreşim sıçramaları var. robot_localization ivme yanlılığını
+    #               kestirmez; vx zaten /odom'dan doğrudan ölçülüyor. Aynı kayıtta
+    #               ax açıkken bitiş hatası değişmedi (0,492 m).
+    imu0: imu
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]
+    # 200 Hz IMU ile 10 Hz /clock: iki filtre adımı arasında ~20 mesaj birikir.
+    # Kuyruk küçük kalırsa ölçümler sessizce düşer.
+    imu0_queue_size: 100
+    imu0_differential: false
+    imu0_relative: false
+    imu0_remove_gravitational_acceleration: false
+
+    # Süreç gürültüsü Q (köşegen, birim²/s; filtre her adımda dt ile çarpar).
+    # x, y, yaw: hiç doğrudan ölçülmez. Değerler kestirimi değil, yayınlanan
+    #   belirsizliğin büyüme hızını belirler (yaklaşık 287 s'lik rota sonunda
+    #   yaw'da ~0,05 rad, konumda en az ~0,17 m sigma).
+    # vx, vyaw: ivmelenmeler modelde yok; Q yeterince büyük seçildi ki filtre
+    #   ölçümü gecikmeden izlesin.
+    process_noise_covariance: [1.0e-4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 1.0e-4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 1.0e-6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 1.0e-6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 1.0e-6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 1.0e-5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.025, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.025, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0e-6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0e-6, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0e-6, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.02, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0e-6]
