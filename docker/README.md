@@ -10,7 +10,7 @@ Gereksinim: Docker (kullanıcı `docker` grubunda) ve X11 masaüstü oturumu.
 
 ```bash
 docker/run.sh build     # imajı derler (ilk sefer ~4,7 GB, temel imaj osrf/ros:foxy-desktop)
-docker/run.sh colcon    # simulation/ paketini derler
+docker/run.sh colcon    # simulation/ ve src/ paketlerini derler
 docker/run.sh sim gui:=true rviz:=true view:=follow noise_profile:=normal
 ```
 

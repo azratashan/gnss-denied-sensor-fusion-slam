@@ -2,7 +2,7 @@
 # G14 Foxy konteyner yardımcı betiği. Repo kökünden ya da herhangi bir yerden çalışır.
 #
 #   docker/run.sh build            İmajı derler (g14/foxy-sim)
-#   docker/run.sh colcon           simulation/ paketini konteynerde derler (çıktı: .foxy_ws/)
+#   docker/run.sh colcon           simulation/ ve src/ paketlerini konteynerde derler (çıktı: .foxy_ws/)
 #   docker/run.sh sim [arg:=değer] Depo simülasyonunu açar (warehouse.launch.py)
 #                                  ör. docker/run.sh sim gui:=true rviz:=true noise_profile:=high_noise
 #   docker/run.sh shell            Yeni bir konteynerde etkileşimli kabuk
@@ -64,7 +64,7 @@ case "$cmd" in
   colcon)
     common_args
     docker run "${ARGS[@]}" "$IMAGE" \
-      colcon build --base-paths /repo/simulation --executor sequential "$@" ;;
+      colcon build --base-paths /repo/simulation /repo/src --executor sequential "$@" ;;
   sim)
     common_args; allow_x
     # Terminalden açılınca -it ile Ctrl+C launch'a iletilir; betikten açılınca tty olmadan çalışır.
