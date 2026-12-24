@@ -20,7 +20,8 @@ RUN rm -f /etc/apt/sources.list.d/ros2*.list \
  && rm -rf /var/lib/apt/lists/*
 
 # Simülasyon bağımlılıkları (README §8 ve docs/simulation/validation.md ile aynı),
-# füzyon için robot_localization, testler için pytest, GL tanısı için mesa-utils.
+# füzyon için robot_localization, Zümral'ın SLAM paketi için slam_toolbox ve harita
+# kaydı için nav2_map_server, testler için pytest, GL tanısı için mesa-utils.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-foxy-gazebo-ros-pkgs \
       ros-foxy-turtlebot3-gazebo \
@@ -30,6 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-foxy-tf2-ros \
       ros-foxy-rviz2 \
       ros-foxy-robot-localization \
+      ros-foxy-slam-toolbox ros-foxy-nav2-map-server \
       python3-tk python3-yaml python3-pytest python3-numpy \
       python3-colcon-common-extensions \
       mesa-utils libgl1-mesa-dri \
