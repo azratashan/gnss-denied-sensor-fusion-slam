@@ -65,7 +65,7 @@
 * **Vurgu Sayıları (Canlı Gazebo 11 `59.2 m` döngü — Ekibin Kendi Kodlarıyla):**
   * Ham `/odom`: **2.199 m** RMSE (`Max 4.434 m`) — raf sırasını kesip `y = -4.26 m`'ye kayar.
   * Kendi **EKF / UKF**'imiz (`gnss_denied_fusion`): **0.221 / 0.220 m (`-%90.0`, `0.82°` yaw, `ANEES = 0.13`, Consistent)**.
-  * `slam_toolbox` `LC Off`: **1.682 m** → `LC On`: **1.489 m (`-%11.5`, `Max -%10.6`)**.
+  * `slam_toolbox` `LC Off` (doğrulanmış `False`): **1.306 m** (`Yaw 2.90°`) vs. `LC On`: **1.489 m** (`Yaw 3.79°`) — simetrik koridorlarda tek başına LC'nin iyileşme garantilemediğini kanıtlar!
 
 ### Slayt 10 — Gürültü (S2) ve Sensör Kesintisi (S3) Dayanıklılığı (Üye 4 — Kerem)
 * **Görsel:** `experiments/figures_gazebo/s2_ate_over_time.png` ve `experiments/figures_gazebo/s3_ate_over_time.png` (gri gölgeli kesinti pencereleriyle).
@@ -76,8 +76,8 @@
 ### Slayt 11 — Başarısızlık Analizi: F1–F6 ve İki Çarpıcı Kanıt (Üye 4 — Kerem)
 * **Görsel:** **`experiments/figures/s4_f6_false_loop_closure.png`** (F6 $L_2$ harita katlanması `2.68 m` / Max `4.47 m`) + F1–F6 özet tablosu.
 * **İki Çarpıcı Bulgu:**
-  1. **Canlı F5 (Koridor Geometrik Dejenerasyonu):** `22 m` düz raf koridorlarında `3.5 m` menzilli LiDAR uç duvarları göremediğinden `slam_toolbox` boyuna hareketi eksik kestirdi → düz koridorda kendi EKF/UKF'miz (`0.220 m`) SLAM'den (`1.489 m`) daha doğru!
-  2. **F3 & F6 (Kovaryans & Yanlış Kapanış):** Statik kovaryanslı `/odom` (`ANEES = 483,634`) tehlikeli biçimde aşırı iyimser; S2'de `k=0` iken ANEES `7.17`'ye dayanır; robust olmayan $L_2$ yanlış loop closure haritayı `2.68 m` (Max `4.47 m`, ANEES `312.15`) katlıyor.
+  1. **Canlı F5 & Simetrik Koridor LC Sınırı:** `22 m` düz raf koridorlarında `3.5 m` menzilli LiDAR uç duvarları göremediğinden `slam_toolbox` boyuna hareketi eksik kestirdi (`1.306–1.489 m` vs. kendi EKF/UKF `0.220 m`), ayrıca doğrulanmış `LC Off` (`1.306 m`) tek turda `LC On`'dan (`1.489 m`) hafif daha iyi kaldı!
+  2. **F3 & F6 (Kovaryans & Yanlış Kapanış):** Statik kovaryanslı `/odom` (`ANEES = 483,634`) tehlikeli biçimde aşırı iyimser; S2'de `k=0` iken hem EKF (`7.17`) hem UKF (`7.02`) birlikte aşırı güvene kayar (`distance_noise:=0.01` ile düzelir); robust olmayan $L_2$ yanlış loop closure haritayı `2.68 m` (Max `4.47 m`, ANEES `312.15`) katlıyor.
 
 ### Slayt 12 — Sonuç, Sim-to-Real Boşluğu ve Gelecek Çalışmalar (Üye 4 — Kerem)
 * **Ana Çıkarım:** Güvenilir GNSS'siz navigasyon tek algoritma değil, **kalibre edilmiş lokal UKF (`odom → base_footprint`) + robust döngü kapatmalı SLAM (`map → odom`)** hiyerarşisidir.

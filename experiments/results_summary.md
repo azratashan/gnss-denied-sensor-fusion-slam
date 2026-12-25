@@ -20,7 +20,7 @@
 | S4 | Wheel Odometry (/odom) | 2.199 | 1.398 | 4.434 | 8.38 | 0.000 | 0.58 | 483634.32 | 1.2 | Overconfident |
 | S4 | EKF (/odometry/filtered) | 0.221 | 0.132 | 0.490 | 0.82 | 0.001 | 0.08 | 0.13 | 40.9 | Consistent |
 | S4 | UKF (Odom + IMU) | 0.220 | 0.132 | 0.489 | 0.82 | 0.001 | 0.08 | 0.13 | 39.0 | Consistent |
-| S4 | slam_toolbox (LC Off) | 1.682 | 1.385 | 2.771 | 2.57 | 0.057 | 0.22 | — | — | N/A |
+| S4 | slam_toolbox (LC Off) | 1.306 | 1.151 | 2.066 | 2.90 | 0.051 | 0.23 | — | — | N/A |
 | S4 | slam_toolbox (LC On) | 1.489 | 1.262 | 2.478 | 3.79 | 0.054 | 0.23 | — | — | N/A |
 
 ## Üretilen Grafikler
