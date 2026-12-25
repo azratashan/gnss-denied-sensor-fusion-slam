@@ -15,10 +15,10 @@
 
 | Ad Soyad | Öğrenci No | Sorumluluk Alanı | CV |
 | :--- | :--- | :--- | :--- |
-| Sudem Kırmız | 032390102 | Simülasyon Ortamı, Sensör Modelleri & Entegrasyon | [CV](cv/Uye1_CV.pdf) |
-| Azra Taşhan | 032490092 | EKF / UKF State Estimation & Sensör Füzyonu | [CV](cv/Uye2_CV.pdf) |
-| Zeynep Zümral Kılıç | 032390021 | SLAM, Loop Closure & Haritalama | [CV](cv/Uye3_CV.pdf) |
-| Kerem Bilgiç | 032490001 | Hata/Belirsizlik Analizi, Deneyler & Raporlama | [CV](cv/Uye4_CV.pdf) |
+| Sudem Kırmız | 032390102 | Simülasyon Ortamı, Sensör Modelleri & Entegrasyon | [CV](cvs/Sudem_Kirmiz_CV.pdf) |
+| Azra Taşhan | 032490092 | EKF / UKF State Estimation & Sensör Füzyonu | [CV](cvs/Azra_Tashan_CV.pdf) |
+| Zeynep Zümral Kılıç | 032390021 | SLAM, Loop Closure & Haritalama | [CV](cvs/Zeynep_Zumral_Kilic_CV.pdf) |
+| Kerem Bilgiç | 032490001 | Hata/Belirsizlik Analizi, Deneyler & Raporlama | [CV](cvs/Kerem_Bilgic_CV.pdf) |
 
 ---
 
@@ -62,7 +62,7 @@ Proje kapsamında aşağıdaki temel problemler deneysel ve kuramsal olarak ince
 ```text
 gnss-denied-sensor-fusion-slam/
 ├── README.md                 # Proje tanıtımı, kurulum, mimari ve ilerleme kaydı
-├── cv/                       # Tüm grup üyelerinin PDF formatındaki CV dosyaları
+├── cvs/                      # Tüm grup üyelerinin PDF formatındaki CV dosyaları
 ├── src/                      # Kaynak kodlar
 │   ├── localization/         # EKF/UKF, Particle Filter, Factor Graph ve SLAM düğümleri
 │   ├── sensor_faults/        # Gürültü enjeksiyonu ve kısmi sensör kaybı senaryoları
