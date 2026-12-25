@@ -23,6 +23,8 @@ Bu modül, depo simülasyonundaki 2B LiDAR ve tekerlek odometrisini kullanarak �
 
 ## Çalıştırma
 
+`mapper_params.yaml`, ROS 2 Foxy'de düğüm adı eşleştirmesinden etkilenmemesi için `/**` seçicisini kullanır. Böylece parametre dosyası `slam_toolbox` düğümüne uygulanır; launch dosyasındaki `do_loop_closing:=...` değeri de YAML'daki varsayılanı geçersiz kılar.
+
 Ubuntu 20.04 / ROS 2 Foxy / Gazebo Classic 11 ortamında repo kökünden:
 
 ```bash

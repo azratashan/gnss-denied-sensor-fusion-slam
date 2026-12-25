@@ -1,4 +1,4 @@
-slam_toolbox:
+/**:
   ros__parameters:
     # The warehouse simulation publishes the noisy wheel estimate on /odom.
     # Ground truth is intentionally excluded from the SLAM input.
