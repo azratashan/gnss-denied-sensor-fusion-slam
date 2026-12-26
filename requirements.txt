@@ -1,0 +1,8 @@
+# Evaluation & Benchmark Pipeline Dependencies (Group G14 — Member 4)
+numpy>=1.21.0
+matplotlib>=3.5.0
+PyYAML>=6.0
+pytest>=7.0.0
+
+# Pure-Python ROS 2 bag (.db3 / .mcap) reader/writer (0.11+ required for ROS2_FOXY typestore & StoragePlugin tests)
+rosbags>=0.11.0

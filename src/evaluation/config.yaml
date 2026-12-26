@@ -1,0 +1,116 @@
+# Evaluation & Benchmark Configuration — Group G14 (Member 4: Kerem Bilgiç)
+# Aligned with the actual team branches:
+#   - Member 1 (Sudem):  sudem/simulation-sensor-integration (ROS 2 Foxy, Gazebo 11, AMR-01)
+#   - Member 2 (Azra):   azra/ekf-ukf (Docker Foxy + /odometry/filtered, odom->base_footprint TF)
+#   - Member 3 (Zeynep): zeynep-zumral-slam (slam_toolbox async_slam_toolbox_node, map->odom TF)
+
+warehouse:
+  width_m: 32.0
+  height_m: 24.0
+  corridor_y_m: [-7.2, -3.6, 0.0, 3.6, 7.2]
+  start_world_pose: [-13.0, 0.0, 0.0]  # /ground_truth/odom start in `world` frame
+  loop_length_m: 59.2                  # 2 * (26.0 + 3.6) m (`demo` route:=loop)
+  nominal_speed_mps: 0.26
+
+ros2_interfaces:
+  ground_truth: "/ground_truth/odom"   # nav_msgs/msg/Odometry (world -> base_footprint)
+  odom: "/odom"                        # nav_msgs/msg/Odometry (raw wheel_measurement)
+  ekf: "/odometry/filtered"            # nav_msgs/msg/Odometry (Member 2 EKF/UKF)
+  ukf: "/odometry/filtered_ukf"        # nav_msgs/msg/Odometry (Member 2 UKF)
+  tf_topic: "/tf"                      # tf2_msgs/msg/TFMessage (map->odom & odom->base_footprint)
+  frames:
+    map: "map"
+    odom: "odom"
+    base: "base_footprint"
+    world: "world"
+
+slam_toolbox_params:
+  node: "async_slam_toolbox_node"
+  resolution_m: 0.05
+  configured_max_laser_range_m: 12.0   # mapper_params.yaml value
+  actual_lidar_max_range_m: 3.5        # AMR-01 model.sdf LDS-01 limit (clamped by slam_toolbox)
+  minimum_travel_distance_m: 0.25
+  minimum_travel_heading_rad: 0.20
+  loop_search_maximum_distance_m: 3.0
+  loop_match_minimum_chain_size: 10
+  loop_match_minimum_response_coarse: 0.35
+  loop_match_minimum_response_fine: 0.45
+
+evaluation:
+  data_dir: "experiments/data_gazebo_live"
+  figures_dir: "experiments/figures_gazebo"
+  summary_md: "experiments/results_summary.md"
+  summary_json: "experiments/results_summary.json"
+  max_sync_dt_sec: 0.05
+  rpe_delta_sec: 1.0                   # 1-second window for local drift rate
+  nees_dim: 2                          # 2 for (x, y), 3 for (x, y, yaw)
+  default_alignment: "initial"         # Align local (0,0) to /ground_truth/odom (-13,0)
+  dpi: 300
+
+methods:
+  - key: "odom"
+    label: "Wheel Odometry (/odom)"
+    color: "#d62728"
+    linestyle: "--"
+    alignment: "initial"
+  - key: "ekf"
+    label: "EKF (/odometry/filtered)"
+    color: "#ff7f0e"
+    linestyle: "-."
+    alignment: "initial"
+  - key: "ukf"
+    label: "UKF (Odom + IMU)"
+    color: "#2ca02c"
+    linestyle: ":"
+    alignment: "initial"
+  - key: "slam_no_lc"
+    label: "slam_toolbox (LC Off)"
+    color: "#9467bd"
+    linestyle: "--"
+    alignment: "initial"
+  - key: "slam"
+    label: "slam_toolbox (LC On)"
+    color: "#1f77b4"
+    linestyle: "-"
+    alignment: "initial"
+
+scenarios:
+  s1:
+    name: "S1: Nominal (Baseline)"
+    noise_profile: "normal"
+    description: "Normal noise profile, all sensors active; baseline validation and long-term drift."
+    fault_windows: []
+    loop_closure_time: null
+  s2:
+    name: "S2: High Noise & Wheel Slip"
+    noise_profile: "high_noise"
+    description: "high_noise profile (+2% wheel bias, elevated gyro/LiDAR noise) + wheel slip bursts."
+    fault_windows:
+      - start: 65.0
+        end: 95.0
+        label: "Wheel Slip Burst"
+      - start: 175.0
+        end: 205.0
+        label: "Cornering Slip"
+    loop_closure_time: null
+  s3:
+    name: "S3: Partial Sensor Dropout"
+    noise_profile: "normal"
+    description: "15 s LiDAR dropout + 13 s IMU dropout via /faulted/... relay node."
+    fault_windows:
+      - start: 103.0
+        end: 118.0
+        label: "LiDAR Dropout (15s)"
+      - start: 188.0
+        end: 201.0
+        label: "IMU Dropout (13s)"
+    loop_closure_time: null
+  s4:
+    name: "S4: Repeated Corridors & Loop Closure"
+    noise_profile: "normal"
+    description: "Symmetric warehouse aisles + return to (-13, 0); do_loop_closing true vs. false."
+    fault_windows:
+      - start: 145.0
+        end: 165.0
+        label: "Symmetric Corridor"
+    loop_closure_time: 235.0

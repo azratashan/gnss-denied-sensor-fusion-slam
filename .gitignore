@@ -1,2 +1,14 @@
 # Docker içindeki Foxy derleme çıktıları ve konteyner HOME dizini
 .foxy_ws/
+
+# Python / pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Büyük ROS 2 bag dosyaları (metadata.yaml, CSV, harita ve grafikler git'te kalır)
+*.db3
+*.db3-shm
+*.db3-wal
+*.mcap
+experiments/rosbags/
