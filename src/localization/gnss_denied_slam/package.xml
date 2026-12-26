@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>gnss_denied_slam</name>
+  <version>0.1.0</version>
+  <description>LiDAR 2D SLAM and loop-closure integration for the GNSS-denied warehouse project.</description>
+  <maintainer email="zeynep@example.invalid">Zeynep Zümral Kılıç</maintainer>
+  <license>Apache-2.0</license>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_map_server</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
