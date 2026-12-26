@@ -1,0 +1,55 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Görünümler
+Visualization Manager:
+  Global Options:
+    Fixed Frame: odom
+    Background Color: 37; 43; 51
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Izgara
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 60
+    - Class: rviz_default_plugins/RobotModel
+      Name: Robot
+      Enabled: true
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/LaserScan
+      Name: Lazer taraması
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+      Style: Points
+      Size (Pixels): 4
+      Color Transformer: FlatColor
+      Color: 46; 224; 205
+    - Class: rviz_default_plugins/TF
+      Name: Koordinat sistemleri
+      Enabled: true
+      Marker Scale: 0.18
+      Show Names: false
+    - Class: rviz_default_plugins/Odometry
+      Name: Odometri izi
+      Enabled: true
+      Topic:
+        Value: /odom
+        Reliability Policy: Reliable
+      Keep: 150
+      Position Tolerance: 0.15
+      Shape:
+        Value: Axes
+        Axes Length: 0.12
+        Axes Radius: 0.01
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 7
+      Target Frame: base_footprint
+      Pitch: 1.2
+      Yaw: 0.8

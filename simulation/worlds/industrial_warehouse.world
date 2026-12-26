@@ -1,0 +1,378 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <physics type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_update_rate>1000</real_time_update_rate>
+      <ode>
+        <solver>
+          <type>quick</type>
+          <iters>150</iters>
+        </solver>
+      </ode>
+    </physics>
+    <scene>
+      <ambient>.65 .65 .65 1</ambient>
+      <shadows>false</shadows>
+      <origin_visual>false</origin_visual>
+      <background>.15 .19 .24 1</background>
+    </scene>
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so">
+      <ros>
+        <namespace>/gazebo</namespace>
+      </ros>
+      <update_rate>10</update_rate>
+    </plugin>
+    <gui>
+      <camera name="overview">
+        <pose>-34 -11 45 0 0.9 0.313</pose>
+        <view_controller>orbit</view_controller>
+      </camera>
+    </gui>
+    <light name="skylight" type="directional">
+      <cast_shadows>false</cast_shadows>
+      <diffuse>.38 .38 .38 1</diffuse>
+      <specular>.1 .1 .1 1</specular>
+      <direction>.42 .42 -1</direction>
+    </light>
+    <model name="rack_01">
+      <static>true</static>
+      <pose>0 -9.0 0 0 0 0.0</pose>
+      <link name="structure">
+        <visual name="finish">
+          <geometry>
+            <mesh>
+              <uri>rack.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="rack_envelope">
+          <pose>0 0 1.2 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>22 1.2 2.4</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="rack_02">
+      <static>true</static>
+      <pose>0 -5.4 0 0 0 3.14159</pose>
+      <link name="structure">
+        <visual name="finish">
+          <geometry>
+            <mesh>
+              <uri>rack.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="rack_envelope">
+          <pose>0 0 1.2 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>22 1.2 2.4</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="rack_03">
+      <static>true</static>
+      <pose>0 -1.8 0 0 0 0.0</pose>
+      <link name="structure">
+        <visual name="finish">
+          <geometry>
+            <mesh>
+              <uri>rack.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="rack_envelope">
+          <pose>0 0 1.2 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>22 1.2 2.4</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="rack_04">
+      <static>true</static>
+      <pose>0 1.8 0 0 0 3.14159</pose>
+      <link name="structure">
+        <visual name="finish">
+          <geometry>
+            <mesh>
+              <uri>rack.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="rack_envelope">
+          <pose>0 0 1.2 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>22 1.2 2.4</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="rack_05">
+      <static>true</static>
+      <pose>0 5.4 0 0 0 0.0</pose>
+      <link name="structure">
+        <visual name="finish">
+          <geometry>
+            <mesh>
+              <uri>rack.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="rack_envelope">
+          <pose>0 0 1.2 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>22 1.2 2.4</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="rack_06">
+      <static>true</static>
+      <pose>0 9.0 0 0 0 3.14159</pose>
+      <link name="structure">
+        <visual name="finish">
+          <geometry>
+            <mesh>
+              <uri>rack.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="rack_envelope">
+          <pose>0 0 1.2 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>22 1.2 2.4</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="industrial_logistics_warehouse">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="structure">
+        <visual name="finish">
+          <geometry>
+            <mesh>
+              <uri>hall.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="slab">
+          <pose>0 0 -0.1 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>32 24 0.2</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="wall_-16.1_0">
+          <pose>-16.1 0 0.36 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.2 24 0.72</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="wall_0_-12.1">
+          <pose>0 -12.1 0.36 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>32.4 0.2 0.72</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="column_-1_-8">
+          <pose>-8 -11.7 2.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.42 0.5 4.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="column_-1_0">
+          <pose>0 -11.7 2.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.42 0.5 4.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="column_-1_8">
+          <pose>8 -11.7 2.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.42 0.5 4.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="wall_16.1_0">
+          <pose>16.1 0 2.3 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.2 24 4.6</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="wall_0_12.1">
+          <pose>0 12.1 2.3 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>32.4 0.2 4.6</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="column_1_-8">
+          <pose>-8 11.7 2.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.42 0.5 4.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="column_1_0">
+          <pose>0 11.7 2.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.42 0.5 4.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="column_1_8">
+          <pose>8 11.7 2.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.42 0.5 4.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="cabinet_0">
+          <pose>15.48 -8.825 0.8 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.72 1.57 1.6</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="cabinet_1">
+          <pose>15.48 -7.175 0.8 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.72 1.57 1.6</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="guard_-1_-1">
+          <pose>15 -10.12 0.42 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.65 0.16 0.84</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="guard_-1_1">
+          <pose>15 -5.88 0.42 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.65 0.16 0.84</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="pallet_0">
+          <pose>15.2 7.175 0.09 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.14 1.48 0.18</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="crate_0_0">
+          <pose>15.2 7.175 0.43 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.1 1.44 0.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="crate_0_1">
+          <pose>15.2 7.175 0.94 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.1 1.44 0.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="crate_0_2">
+          <pose>15.2 7.175 1.45 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.1 1.44 0.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="pallet_1">
+          <pose>15.2 8.825 0.09 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.14 1.48 0.18</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="crate_1_0">
+          <pose>15.2 8.825 0.43 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.1 1.44 0.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="crate_1_1">
+          <pose>15.2 8.825 0.94 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.1 1.44 0.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="crate_1_2">
+          <pose>15.2 8.825 1.45 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.1 1.44 0.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="guard_1_-1">
+          <pose>15 5.88 0.42 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.65 0.16 0.84</size>
+            </box>
+          </geometry>
+        </collision>
+        <collision name="guard_1_1">
+          <pose>15 10.12 0.42 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1.65 0.16 0.84</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+  </world>
+</sdf>
