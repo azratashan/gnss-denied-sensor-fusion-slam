@@ -19,6 +19,19 @@ Kullanılmayanlar: `/imu` orientation, `/encoder/odom`, `/ground_truth/odom`.
 Referansı yalnızca `closure_report` değerlendirme için dinler; bu düğüm yayın yapmaz.
 İvme girdisi de kapalıdır; gerekçesi `config/robot_localization_ekf.yaml` içinde.
 
+## Sunum demosu
+
+```bash
+docker/run.sh colcon    # ilk sefer ya da kod değişince
+docker/run.sh demo      # Gazebo, EKF, SLAM, izler ve RViz; pencereler yan yana dizilir
+docker/run.sh loop      # ayrı terminalde: loop rotası (yaklaşık 4,5 dakika)
+```
+
+RViz'de kırmızı ham odometri, yeşil EKF, beyaz gerçek konumdur. `path_node` gerçek
+konumu yalnızca çizim için dinler ve sadece `/viz/path/...` yayınlar. Üç iz de `odom`
+çerçevesindedir; SLAM `map → odom`'u düzelttikçe haritaya göre birlikte kayarlar.
+Rotayı tekrarlamak için demoyu yeniden açın.
+
 ## Çalıştırma
 
 Her komut ayrı terminalde, repo kökünden:

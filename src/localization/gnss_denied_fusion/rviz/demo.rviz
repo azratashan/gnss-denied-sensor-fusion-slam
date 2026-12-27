@@ -1,0 +1,109 @@
+# Sunum demosu. Çizim sırası (alttan üste): harita, beyaz, yeşil, kırmızı iz.
+# Üst üste bindiklerinde hepsi seçilsin diye alttaki iz daha kalındır.
+# Panel yok: bütün alan haritaya kalsın (Panels menüsünden açılabilir).
+Panels: []
+Visualization Manager:
+  Global Options:
+    Fixed Frame: map
+    Background Color: 24; 28; 34
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: SLAM haritası
+      Enabled: true
+      Topic:
+        Value: /map
+        Depth: 1
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Update Topic:
+        Value: /map_updates
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+      # Yarı saydam: boş alan beyaz çizildiği için beyaz iz yoksa kaybolur.
+      Alpha: 0.4
+      Color Scheme: map
+      Draw Behind: true
+    - Class: rviz_default_plugins/Path
+      Name: Gerçek konum (beyaz)
+      Enabled: true
+      Topic:
+        Value: /viz/path/ground_truth
+      Line Style: Billboards
+      Line Width: 0.3
+      Color: 255; 255; 255
+      Offset: {X: 0, Y: 0, Z: 0.02}
+    - Class: rviz_default_plugins/Path
+      Name: EKF (yeşil)
+      Enabled: true
+      Topic:
+        Value: /viz/path/ekf
+      Line Style: Billboards
+      Line Width: 0.18
+      Color: 40; 220; 80
+      Offset: {X: 0, Y: 0, Z: 0.04}
+    - Class: rviz_default_plugins/Path
+      Name: Ham odometri (kırmızı)
+      Enabled: true
+      Topic:
+        Value: /viz/path/odom
+      Line Style: Billboards
+      Line Width: 0.1
+      Color: 255; 50; 50
+      Offset: {X: 0, Y: 0, Z: 0.06}
+    - Class: rviz_default_plugins/LaserScan
+      Name: LiDAR
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+      Style: Points
+      Size (Pixels): 4
+      Color Transformer: FlatColor
+      Color: 46; 224; 255
+    - Class: rviz_default_plugins/RobotModel
+      Name: Robot
+      Enabled: true
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    # Robot bu ölçekte ~10 piksel; yerini ve yönünü EKF pozundan sarı ok gösterir.
+    - Class: rviz_default_plugins/Odometry
+      Name: Robot yönü (EKF)
+      Enabled: true
+      Topic:
+        Value: /odometry/filtered
+      Keep: 1
+      Position Tolerance: 0
+      Angle Tolerance: 0
+      Covariance:
+        Value: false
+      Shape:
+        Value: Arrow
+        Color: 255; 210; 0
+        Alpha: 1
+        Shaft Length: 0.6
+        Shaft Radius: 0.12
+        Head Length: 0.6
+        Head Radius: 0.35
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      # map'in orijini robotun başlangıcıdır; depo x: -3…29, y: -12…12 m arasındadır.
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Yukarıdan
+      Target Frame: <Fixed Frame>
+      Scale: 34
+      X: 13
+      Y: 0
+      Angle: 0
+Window Geometry:
+  Hide Left Dock: true
+  Hide Right Dock: true
+  Width: 1110
+  Height: 1040
+  X: 810
+  Y: 27
