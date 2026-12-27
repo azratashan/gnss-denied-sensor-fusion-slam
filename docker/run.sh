@@ -7,6 +7,8 @@
 #                                  ör. docker/run.sh sim gui:=true rviz:=true noise_profile:=high_noise
 #   docker/run.sh demo [arg:=değer] Sunum demosu: Gazebo + EKF + SLAM + izler + RViz, yan yana
 #   docker/run.sh loop             Açık demoda loop rotasını başlatır (ayrı terminalde)
+#   docker/run.sh loop-imu         Aynı rota, ilk iki dönüşte ~60 s IMU kesintisiyle; demo şöyle açılmalı:
+#                                  docker/run.sh demo odom_topic:=/faulted/odom imu_topic:=/faulted/imu path_frame:=map
 #   docker/run.sh shell            Yeni bir konteynerde etkileşimli kabuk
 #   docker/run.sh exec <komut>     Çalışan simülasyon konteynerine komut gönderir
 #                                  ör. docker/run.sh exec ros2 topic hz /imu
@@ -84,6 +86,16 @@ case "$cmd" in
     tty=(); [ -t 0 ] && tty=(-it)
     docker exec "${tty[@]}" "$NAME" /entrypoint.sh \
       ros2 run gnss_denied_simulation demo --ros-args -p route:=loop -p speed:=0.26 "$@" ;;
+  loop-imu)
+    # Pencereler arıza düğümünün ilk mesajından sayılır. Rota ondan ~11 s sonra harekete
+    # geçer; dönüşler hareketin 101-105. ve 120-125. saniyelerindedir, kesinti ikisini de
+    # kapsar. LiDAR penceresi (0, 0) = kapalı.
+    docker exec -d "$NAME" /entrypoint.sh bash -c \
+      'exec ros2 run gnss_denied_faults fault_injector --ros-args -p scenario:=s3 \
+         -p lidar_drop_start:=0.0 -p lidar_drop_end:=0.0 \
+         -p imu_drop_start:=96.0 -p imu_drop_end:=156.0 > /ws/fault_injector.log 2>&1'
+    sleep 10
+    exec "${BASH_SOURCE[0]}" loop "$@" ;;
   shell)
     common_args; allow_x
     docker run "${ARGS[@]}" -it "$IMAGE" bash ;;
@@ -91,5 +103,5 @@ case "$cmd" in
     tty=(); [ -t 0 ] && tty=(-it)
     docker exec "${tty[@]}" "$NAME" /entrypoint.sh "$@" ;;
   *)
-    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
 esac

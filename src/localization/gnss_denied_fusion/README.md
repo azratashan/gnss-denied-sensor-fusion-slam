@@ -32,6 +32,17 @@ konumu yalnızca çizim için dinler ve sadece `/viz/path/...` yayınlar. Üç i
 çerçevesindedir; SLAM `map → odom`'u düzelttikçe haritaya göre birlikte kayarlar.
 Rotayı tekrarlamak için demoyu yeniden açın.
 
+IMU kesintisi demosu: EKF `/faulted/...` topic'lerini dinler, `loop-imu` arıza düğümünü
+ve rotayı başlatır. IMU, ilk iki dönüşü kapsayacak şekilde yaklaşık 60 s kesilir.
+Arıza düğümü başlayana kadar EKF'ye veri gelmez, RViz'de harita ve robot görünmez.
+`path_frame:=map` izleri başlangıç noktasına sabitler. EKF çok saptığı için `odom`'da
+gerçek konum haritanın dışına taşmış görünürdü. Sarı ok SLAM'in düzelttiği konumdadır.
+
+```bash
+docker/run.sh demo odom_topic:=/faulted/odom imu_topic:=/faulted/imu path_frame:=map
+docker/run.sh loop-imu
+```
+
 ## Çalıştırma
 
 Her komut ayrı terminalde, repo kökünden:
