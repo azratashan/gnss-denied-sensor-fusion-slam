@@ -5,6 +5,8 @@
 #   docker/run.sh colcon           simulation/ ve src/ paketlerini konteynerde derler (çıktı: .foxy_ws/)
 #   docker/run.sh sim [arg:=değer] Depo simülasyonunu açar (warehouse.launch.py)
 #                                  ör. docker/run.sh sim gui:=true rviz:=true noise_profile:=high_noise
+#   docker/run.sh demo [arg:=değer] Sunum demosu: Gazebo + EKF + SLAM + izler + RViz, yan yana
+#   docker/run.sh loop             Açık demoda loop rotasını başlatır (ayrı terminalde)
 #   docker/run.sh shell            Yeni bir konteynerde etkileşimli kabuk
 #   docker/run.sh exec <komut>     Çalışan simülasyon konteynerine komut gönderir
 #                                  ör. docker/run.sh exec ros2 topic hz /imu
@@ -71,6 +73,17 @@ case "$cmd" in
     tty=(); [ -t 0 ] && tty=(-it)
     docker run "${ARGS[@]}" --name "$NAME" "${tty[@]}" "$IMAGE" \
       ros2 launch gnss_denied_simulation warehouse.launch.py "$@" ;;
+  demo)
+    common_args; allow_x
+    # Pencereler açılınca ana sistemde yan yana dizilir; olmazsa demo yine çalışır.
+    python3 "$REPO/scripts/place_demo_windows.py" &
+    tty=(); [ -t 0 ] && tty=(-it)
+    docker run "${ARGS[@]}" --name "$NAME" "${tty[@]}" "$IMAGE" \
+      ros2 launch gnss_denied_fusion demo.launch.py "$@" ;;
+  loop)
+    tty=(); [ -t 0 ] && tty=(-it)
+    docker exec "${tty[@]}" "$NAME" /entrypoint.sh \
+      ros2 run gnss_denied_simulation demo --ros-args -p route:=loop -p speed:=0.26 "$@" ;;
   shell)
     common_args; allow_x
     docker run "${ARGS[@]}" -it "$IMAGE" bash ;;
@@ -78,5 +91,5 @@ case "$cmd" in
     tty=(); [ -t 0 ] && tty=(-it)
     docker exec "${tty[@]}" "$NAME" /entrypoint.sh "$@" ;;
   *)
-    sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
 esac
