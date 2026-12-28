@@ -6,7 +6,7 @@
 ![ROS 2](https://img.shields.io/badge/ROS%202-Foxy-22314E?logo=ros&logoColor=white)
 ![Gazebo](https://img.shields.io/badge/Gazebo%20Classic-11-FF6F00)
 ![Docker](https://img.shields.io/badge/Docker-Foxy%20imaj%C4%B1-2496ED?logo=docker&logoColor=white)
-![Status](https://img.shields.io/badge/Durum-Entegrasyon%20Tamamland%C4%B1-brightgreen)
+![Status](https://img.shields.io/badge/Durum-Proje%20Tamamland%C4%B1-brightgreen)
 
 **Üniversite:** Bursa Uludağ Üniversitesi — Bilgisayar Mühendisliği
 **Dönem:** 2026–2027 | **Grup ID:** G14 | **Konu No:** 14
@@ -14,6 +14,8 @@
 GNSS sinyalinin bulunmadığı, birbirine benzeyen koridorlara sahip bir endüstriyel depoda mobil bir robotun konumunu teker odometrisi, IMU ve 2B LiDAR ile kestiren bütünleşik bir sistem. Kendi yazdığımız EKF ve UKF yerel ve sürekli bir poz kestirimi üretir, `slam_toolbox` tabanlı SLAM bunun üzerine harita ve küresel düzeltme ekler, değerlendirme hattı da her yöntemi simülatörün gerçek konumuyla karşılaştırır.
 
 **Ana sonuç:** 59,2 m'lik kapalı rotada ham teker odometrisinin konum hatası (ATE RMSE) 2,20 m iken, EKF/UKF füzyonu bunu 0,22 m'ye indirmektedir (yaklaşık %90 iyileşme).
+
+**Sunum:** [docs/G14_sunum.pdf](docs/G14_sunum.pdf) | **Demo videoları:** [Bölüm 8](#8-demo-videoları)
 
 ---
 
@@ -37,10 +39,11 @@ GNSS sinyalinin bulunmadığı, birbirine benzeyen koridorlara sahip bir endüst
 5. [Kurulum ve Çalıştırma](#5-kurulum-ve-çalıştırma)
 6. [Deney Senaryoları](#6-deney-senaryoları)
 7. [Sonuçlar](#7-sonuçlar)
-8. [Klasör Yapısı](#8-klasör-yapısı)
-9. [Dokümantasyon](#9-dokümantasyon)
-10. [İlerleme Kaydı](#10-ilerleme-kaydı)
-11. [Kaynaklar](#11-kaynaklar)
+8. [Demo Videoları](#8-demo-videoları)
+9. [Klasör Yapısı](#9-klasör-yapısı)
+10. [Dokümantasyon](#10-dokümantasyon)
+11. [İlerleme Kaydı](#11-ilerleme-kaydı)
+12. [Kaynaklar](#12-kaynaklar)
 
 ---
 
@@ -253,7 +256,33 @@ Tam tablo (ATE ortalama/maksimum, yaw hatası, RPE): [experiments/results_summar
 
 ---
 
-## 8. Klasör Yapısı
+## 8. Demo Videoları
+
+Her iki videoda robot aynı 59,2 m'lik loop rotasını döner. Solda Gazebo, sağda RViz'de oluşan SLAM haritası ve üç iz görünür: **kırmızı** ham teker odometrisi, **yeşil** EKF, **beyaz** gerçek konum. Videolar 3,2 kat hızlandırılmıştır.
+
+| Video | Süre | İçerik | Tur sonu hatası (ham / EKF) |
+| :--- | ---: | :--- | ---: |
+| [demo_normal_1080p.mp4](docs/demo/demo_normal_1080p.mp4) | 86 s | Normal koşul: ham odometri dönüşlerdeki kayma yüzünden raflardan saparken EKF gerçek yola yakın kalır. | 4,3 m / 0,4 m |
+| [demo_imu_kesinti_1080p.mp4](docs/demo/demo_imu_kesinti_1080p.mp4) | 89 s | İlk iki dönüş boyunca IMU 60 s kesilir: EKF yalnızca tekerleğe kalır ve ham odometri kadar sapar. IMU geri gelse de biriken yön hatası kalır. | 4,6 m / 4,6 m |
+
+İki video birlikte, EKF'in başarısının dönüşlerde jiroskoptan gelen yön bilgisine dayandığını gösterir. Videolardaki değerler tek bir turun yalnızca son noktasındaki hatadır; Bölüm 7'deki ATE değerleri ise tüm yol boyunca hesaplanmıştır.
+
+Demoyu canlı çalıştırmak için repo kökünden, iki ayrı terminalde:
+
+```bash
+docker/run.sh demo      # Gazebo + EKF + SLAM + izler + RViz, pencereler yan yana
+docker/run.sh loop      # loop rotasını başlatır
+
+# IMU kesintili sürüm
+docker/run.sh demo odom_topic:=/faulted/odom imu_topic:=/faulted/imu path_frame:=map
+docker/run.sh loop-imu
+```
+
+Rotayı tekrarlamak için demoyu kapatıp yeniden açın.
+
+---
+
+## 9. Klasör Yapısı
 
 ```text
 gnss-denied-sensor-fusion-slam/
@@ -277,15 +306,17 @@ gnss-denied-sensor-fusion-slam/
 ├── scripts/                      # Bag kayıt betiği
 ├── tests/                        # Değerlendirme ve arıza testleri
 ├── experiments/                  # Deney verileri (CSV), grafikler, haritalar ve sonuç tabloları
-└── docs/                         # Teknik rapor, simülasyon ve SLAM dokümanları
+└── docs/                         # Sunum, teknik rapor, simülasyon ve SLAM dokümanları
+    └── demo/                     # Demo videoları
 ```
 
 ---
 
-## 9. Dokümantasyon
+## 10. Dokümantasyon
 
 | Doküman | İçerik |
 | :--- | :--- |
+| [docs/G14_sunum.pdf](docs/G14_sunum.pdf) | Final sunumu (23 slayt): problem, sistem, yöntemler, deneyler ve sonuçlar |
 | [docs/technical_report.md](docs/technical_report.md) | Teknik rapor: kuramsal çerçeve, yöntem seçimleri, deneyler, F1–F6 başarısızlık analizi |
 | [docs/simulation/README.md](docs/simulation/README.md) | Simülasyon ortamı, robot, sensörler ve kurulum |
 | [docs/simulation/validation.md](docs/simulation/validation.md) | Simülasyonun teknik doğrulaması ve ölçülen frekanslar |
@@ -297,7 +328,7 @@ gnss-denied-sensor-fusion-slam/
 
 ---
 
-## 10. İlerleme Kaydı
+## 11. İlerleme Kaydı
 
 | Tarih | Ne Yapıldı? | Durum | Sonraki Adım |
 | :--- | :--- | :--- | :--- |
@@ -308,10 +339,12 @@ gnss-denied-sensor-fusion-slam/
 | 24.12.2026 | Üye 2: `robot_localization` yapılandırması, kendi EKF ve UKF düğümleri, `distance_noise`; SLAM ve değerlendirme hattıyla uyum testi. Üye 4: değerlendirme motoru ve ilk canlı deneyler. | Füzyon tamamlandı. | Ekibin kendi kodlarıyla tam deneyler. |
 | 25.12.2026 | Üye 4: `gnss_denied_faults` düğümü; dört paketle S1–S4 canlı deneyleri ve teknik rapor. Üye 3: döngü kapatma parametre düzeltmesi. | Tam entegre sistem doğrulandı. | Branch'lerin birleştirilmesi. |
 | 26.12.2026 | Tüm branch'ler `main`'e birleştirildi, dört paket birlikte derlendi, CV'ler eklendi, README güncellendi. | Entegrasyon tamamlandı. | Demo videosu ve final sunumu. |
+| 27.12.2026 | Üye 2: RViz iz düğümü, tek komutla demo düzeni ve iki demo videosu (normal ve IMU kesintili loop). | Demo hazır. | Final sunumu. |
+| 28.12.2026 | Final sunumu (`docs/G14_sunum.pdf`) eklendi, README'ye demo bölümü yazıldı. | Proje tamamlandı. | Sunum ve demo gösterimi. |
 
 ---
 
-## 11. Kaynaklar
+## 12. Kaynaklar
 
 1. Thrun, S., Burgard, W., & Fox, D. (2005). *Probabilistic Robotics*. MIT Press.
 2. Barfoot, T. D. (2017). *State Estimation for Robotics*. Cambridge University Press.
